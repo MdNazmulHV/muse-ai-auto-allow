@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate manifest.json
+        run: python3 -m json.tool manifest.json > /dev/null
+      - name: Check JavaScript syntax
+        run: node --check content.js && node --check background.js && node --check popup.js
+      - name: Check required files
+        run: test -f README.md && test -f LICENSE && test -f manifest.json && test -f content.js && test -f popup.html
