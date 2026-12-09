@@ -1,4 +1,4 @@
-// Muse AI Auto Allow v1.5.0 - Service Worker & GitHub Update Checker
+// Muse AI Auto Allow v1.6.0 - Service Worker (Background Tab Waker + GitHub Sync)
 const GITHUB_OWNER = "mdnazmulhv-xirus";
 const GITHUB_REPO = "muse-ai-auto-allow";
 const GITHUB_BRANCH = "main";
@@ -20,17 +20,72 @@ function compareSemver(remote, local) {
   return 0;
 }
 
-async function injectIntoMuseTabs() {
+function isWebUrl(url) {
+  return typeof url === "string" && (url.startsWith("https://") || url.startsWith("http://"));
+}
+
+function isMuseUrl(url) {
+  return typeof url === "string" && /^https?:\/\/([a-z0-9-]+\.)*muse\.ai(\b|\/|$)/i.test(url);
+}
+
+// Prevent Brave Memory Saver from discarding/freezing Muse AI tabs in the background
+async function keepMuseTabsAwake() {
   try {
-    const tabs = await chrome.tabs.query({
+    const museTabs = await chrome.tabs.query({
       url: ["*://muse.ai/*", "*://*.muse.ai/*"]
     });
+    for (const tab of museTabs) {
+      if (!tab.id) continue;
+      if (tab.autoDiscardable !== false) {
+        try {
+          await chrome.tabs.update(tab.id, { autoDiscardable: false });
+        } catch (_) {}
+      }
+    }
+  } catch (_) {}
+}
+
+// Inject content.js into all open web tabs immediately on install/reload/startup
+async function injectIntoOpenTabs() {
+  try {
+    const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
-      if (!tab.id || tab.discarded) continue;
+      if (!tab.id || tab.discarded || !isWebUrl(tab.url)) continue;
+      if (isMuseUrl(tab.url) && tab.autoDiscardable !== false) {
+        try {
+          await chrome.tabs.update(tab.id, { autoDiscardable: false });
+        } catch (_) {}
+      }
       try {
         await chrome.scripting.executeScript({
           target: { tabId: tab.id, allFrames: true },
           files: ["content.js"]
+        });
+      } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+// Actively ping background tabs via executeScript so Chromium wakes their V8 isolate
+// even when the tab is hidden, occluded, or in another window
+async function pulseBackgroundTabs() {
+  try {
+    const { enabled = true } = await chrome.storage.local.get({ enabled: true });
+    if (!enabled) return;
+
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (!tab.id || tab.discarded || !isWebUrl(tab.url)) continue;
+      if (!isMuseUrl(tab.url) && tab.active) continue;
+
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id, allFrames: true },
+          func: () => {
+            if (typeof window.__museAutoAllowPulse === "function") {
+              window.__museAutoAllowPulse();
+            }
+          }
         });
       } catch (_) {}
     }
@@ -82,21 +137,47 @@ async function checkGitHubUpdate() {
   }
 }
 
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (tab && isMuseUrl(tab.url) && tab.autoDiscardable !== false) {
+    chrome.tabs.update(tabId, { autoDiscardable: false }).catch(() => {});
+  }
+  if (changeInfo.status === "complete" && tab && isMuseUrl(tab.url)) {
+    pulseBackgroundTabs();
+  }
+});
+
+chrome.tabs.onActivated.addListener(() => {
+  keepMuseTabsAwake();
+  pulseBackgroundTabs();
+});
+
+chrome.windows.onFocusChanged.addListener(() => {
+  keepMuseTabsAwake();
+  pulseBackgroundTabs();
+});
+
 chrome.runtime.onInstalled.addListener(() => {
-  injectIntoMuseTabs();
+  keepMuseTabsAwake();
+  injectIntoOpenTabs();
   checkGitHubUpdate();
   chrome.alarms.create("github-update-check", { periodInMinutes: 30 });
+  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.5 });
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  injectIntoMuseTabs();
+  keepMuseTabsAwake();
+  injectIntoOpenTabs();
   checkGitHubUpdate();
   chrome.alarms.create("github-update-check", { periodInMinutes: 30 });
+  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.5 });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "github-update-check") {
     checkGitHubUpdate();
+  } else if (alarm.name === "background-tab-keepalive") {
+    keepMuseTabsAwake();
+    pulseBackgroundTabs();
   }
 });
 
