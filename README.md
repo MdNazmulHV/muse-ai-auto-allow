@@ -6,7 +6,7 @@
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
 ![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
-![Version](https://img.shields.io/badge/Version-1.5.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.6.0-brightgreen.svg)
 
 **Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
 
@@ -20,6 +20,9 @@
 | 2 | Allow / Allow once / Allow for session | Selected when no persistent allow option exists |
 
 - **Custom React pill buttons:** also finds Allow controls rendered as clickable div or span elements, not only semantic buttons.
+- **Background tab support:** keeps muse.ai tabs awake so Brave Memory Saver does not discard them, and bypasses background timer throttling, so approvals click even when muse.ai is in a background tab. Background clicks run instantly, without the foreground delay.
+- **Muse from Meta overlays:** also approves Always allow / Allow prompts rendered by Muse from Meta on other pages. Toggle it off in the popup with the "Muse from Meta overlays" checkbox.
+- **Scope note:** v1.6.0 requests host permission for all URLs and injects the content script on all pages, so it can catch Muse from Meta overlays anywhere. Clicks are still gated to Muse contexts only.
 - **GitHub update checker:** background service worker checks `raw.githubusercontent.com/mdnazmulhv-xirus/muse-ai-auto-allow/main/manifest.json` every 30 minutes, and on install and startup. When a newer version is on GitHub, the popup shows a NEW badge and a Download ZIP button.
 - **One-click local sync:** `update.bat` (Windows) or `update.sh` (Linux/macOS) runs `git fetch origin main` and `git reset --hard origin/main` in the cloned folder, then Reload in `brave://extensions`. Warning: `reset --hard` discards local changes in that folder.
 - **Auto release workflow:** `.github/workflows/release.yml` packages a ZIP and creates a GitHub Release on every push to main.
@@ -50,15 +53,15 @@
 
 ## Files
 
-- `manifest.json` — Manifest V3, scope is `muse.ai` only
-- `content.js` — Finds and clicks the Allow button
-- `background.js` — Re-injects the content script into open muse.ai tabs
-- `popup.html` / `popup.js` — Toggle, delay setting, click count
-- `icons/` — Extension icons (in the release ZIP)
-- `LICENSE` — MIT License
-- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` — Project policies
-- `CHANGELOG.md` — Version history
-- `.github/` — Issue templates, pull request template, and CI workflow
+- `manifest.json` - Manifest V3, scope is `muse.ai` only
+- `content.js` - Finds and clicks the Allow button
+- `background.js` - Re-injects the content script into open muse.ai tabs
+- `popup.html` / `popup.js` - Toggle, delay setting, click count
+- `icons/` - Extension icons (in the release ZIP)
+- `LICENSE` - MIT License
+- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` - Project policies
+- `CHANGELOG.md` - Version history
+- `.github/` - Issue templates, pull request template, and CI workflow
 
 ## Privacy
 
@@ -78,7 +81,7 @@ See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, 
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.5.0** (9 December 2026).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.6.0** (10 December 2026).
 
 ## License
 
