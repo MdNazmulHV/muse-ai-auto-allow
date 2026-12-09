@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #10b981;
+      --green-hover: #059669;
+      --red: #ef4444;
+      --red-hover: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      width: 280px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+    }
+    .badge.off {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+    .desc {
+      margin: 0 0 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+    .desc strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    #toggle {
+      width: 100%;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      background: var(--green);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    #toggle:hover { background: var(--green-hover); }
+    #toggle.off { background: var(--red); }
+    #toggle.off:hover { background: var(--red-hover); }
+    .card {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .row label {
+      color: var(--muted);
+    }
+    select {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 6px;
+      cursor: pointer;
+    }
+    .stat-val {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .last-action {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .footer {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    #reset {
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 11px;
+      color: var(--muted);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    #reset:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Muse AI Auto Allow</h1>
+    <span id="badge" class="badge">Active</span>
+  </div>
+  <p class="desc">Prioritizes <strong>Always allow</strong> when shown; falls back to <strong>Allow</strong>.</p>
+
+  <button id="toggle">Turn Off</button>
+
+  <div class="card">
+    <div class="row">
+      <label for="delay">Click delay</label>
+      <select id="delay">
+        <option value="400">Fast (0.4s)</option>
+        <option value="1500" selected>Balanced (1.5s)</option>
+        <option value="3000">Safe (3.0s)</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>Total auto-clicks</label>
+      <span id="clicks" class="stat-val">0</span>
+    </div>
+    <div id="lastAction" class="last-action">Last action: None yet</div>
+  </div>
+
+  <div class="footer">
+    <span>Scope: muse.ai</span>
+    <button id="reset" type="button">Reset count</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
