@@ -1,6 +1,7 @@
 const toggleBtn = document.getElementById("toggle");
 const badgeEl = document.getElementById("badge");
 const delaySelect = document.getElementById("delay");
+const allSitesCheckbox = document.getElementById("allSites");
 const clicksEl = document.getElementById("clicks");
 const lastActionEl = document.getElementById("lastAction");
 const resetBtn = document.getElementById("reset");
@@ -18,6 +19,7 @@ function render(state) {
   const clicks = state.clicks || 0;
   const lastAction = state.lastAction || "";
   const delayMs = typeof state.delayMs === "number" ? state.delayMs : 1500;
+  const allSitesMode = state.allSitesMode !== false;
 
   toggleBtn.textContent = enabled ? "Turn Off" : "Turn On";
   toggleBtn.classList.toggle("off", !enabled);
@@ -26,6 +28,7 @@ function render(state) {
   badgeEl.classList.toggle("off", !enabled);
 
   delaySelect.value = String(delayMs);
+  allSitesCheckbox.checked = allSitesMode;
   clicksEl.textContent = String(clicks);
   lastActionEl.textContent = lastAction
     ? `Last action: "${lastAction}"`
@@ -57,6 +60,7 @@ function loadState() {
       clicks: 0,
       lastAction: "",
       delayMs: 1500,
+      allSitesMode: true,
       hasUpdate: false,
       remoteVersion: "",
       updateCheckError: "",
@@ -76,6 +80,10 @@ toggleBtn.addEventListener("click", () => {
 delaySelect.addEventListener("change", () => {
   const val = Number(delaySelect.value) || 1500;
   chrome.storage.local.set({ delayMs: val }, loadState);
+});
+
+allSitesCheckbox.addEventListener("change", () => {
+  chrome.storage.local.set({ allSitesMode: allSitesCheckbox.checked }, loadState);
 });
 
 resetBtn.addEventListener("click", () => {
