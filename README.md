@@ -6,7 +6,7 @@
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
 ![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
-![Version](https://img.shields.io/badge/Version-1.4.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.5.0-brightgreen.svg)
 
 **Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
 
@@ -20,6 +20,9 @@
 | 2 | Allow / Allow once / Allow for session | Selected when no persistent allow option exists |
 
 - **Custom React pill buttons:** also finds Allow controls rendered as clickable div or span elements, not only semantic buttons.
+- **GitHub update checker:** background service worker checks `raw.githubusercontent.com/mdnazmulhv-xirus/muse-ai-auto-allow/main/manifest.json` every 30 minutes, and on install and startup. When a newer version is on GitHub, the popup shows a NEW badge and a Download ZIP button.
+- **One-click local sync:** `update.bat` (Windows) or `update.sh` (Linux/macOS) runs `git fetch origin main` and `git reset --hard origin/main` in the cloned folder, then Reload in `brave://extensions`. Warning: `reset --hard` discards local changes in that folder.
+- **Auto release workflow:** `.github/workflows/release.yml` packages a ZIP and creates a GitHub Release on every push to main.
 - **Smart deduplication:** prefers the main chat approval card over the mirrored right-hand "Needs review" sidebar, with a 2.8 second cooldown to prevent double-clicks.
 - **Shadow DOM and iframe support:** finds Allow buttons inside shadow roots and same-origin iframes.
 - **Configurable delay:** Fast (0.4s), Balanced (1.5s, default), or Safe (3.0s) from the popup.
@@ -75,7 +78,7 @@ See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, 
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.4.0** (9 December 2026).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.5.0** (9 December 2026).
 
 ## License
 
