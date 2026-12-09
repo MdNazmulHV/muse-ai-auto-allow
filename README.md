@@ -6,7 +6,7 @@
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
 ![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
-![Version](https://img.shields.io/badge/Version-1.6.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-2.0.0-brightgreen.svg)
 
 **Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
 
@@ -32,6 +32,12 @@
 - **On / off toggle, click counter, and last action** in the popup.
 - **Background service worker:** re-injects the content script into open muse.ai tabs on install and startup, so no reload is needed after install.
 - **Safe by design:** rejects accordion headers, hidden buttons, and disabled buttons. Never clicks payment or purchase buttons.
+- **Safety Guard deny-list (v2.0.0):** inspects each approval card before clicking and blocks high-risk prompts such as checkout, purchase, payment, billing, credit card, place order, permanently delete, delete account, and delete repository, plus any custom keywords you add in the popup. Blocked actions show a red ! badge and need manual approval.
+- **Three modes (v2.0.0):** Auto Approve, Observe Only, and Paused. Observe Only logs what would have been clicked without clicking anything, with a blue OBS badge.
+- **Activity Log (v2.0.0):** the popup shows the last 30 approved, blocked, and observed actions with time, site, button label, and a short summary. Logs stay on your device only.
+- **Circuit breaker (v2.0.0):** auto-pauses with a red LIM badge if clicks exceed 25 in one minute.
+- **More allow options expander (v2.0.0):** when Always allow is hidden inside a More allow options menu, the extension opens that menu first instead of settling for a single-use Allow.
+- **Review banner auto-opener (v2.0.0):** opens Needs review side-chat and scheduled-task banners on muse.ai so background approvals surface without manual clicks.
 
 ## Install in Brave / Chrome
 
@@ -106,7 +112,7 @@ Then click Reload on the extension card in `brave://extensions` or `chrome://ext
 - `manifest.json` - Manifest V3, host permission is all URLs since v1.6.0 (Muse from Meta overlays)
 - `content.js` - Finds and clicks the Allow button
 - `background.js` - Re-injects the content script into open muse.ai tabs
-- `popup.html` / `popup.js` - Toggle, delay setting, click count
+- `popup.html` / `popup.js` - Mode, delay setting, click count, Activity Log, Safety Guard settings
 - `icons/` - Extension icons (in the release ZIP)
 - `LICENSE` - MIT License
 - `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` - Project policies
@@ -131,7 +137,7 @@ See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, 
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.6.0** (10 December 2026).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **2.0.0** (10 December 2026).
 
 ## License
 
