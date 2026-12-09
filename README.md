@@ -6,9 +6,9 @@
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
 ![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
-![Version](https://img.shields.io/badge/Version-1.3.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-1.4.0-brightgreen.svg)
 
-**Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, or falls back to **Allow**, after a short delay you choose.
+**Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
 
 > Keywords: muse ai auto allow, muse.ai auto approve, auto click allow, chrome extension auto approve, brave extension, manifest v3, meta muse automation, muse approval card auto click.
 
@@ -16,9 +16,10 @@
 
 | Priority | Button | When |
 | --- | --- | --- |
-| 1 | Always allow / Allow always | Selected first, whenever it appears |
+| 1 | Always allow / Allow always / Always allow for this recipient | Selected first, whenever it appears |
 | 2 | Allow / Allow once / Allow for session | Selected when no persistent allow option exists |
 
+- **Custom React pill buttons:** also finds Allow controls rendered as clickable div or span elements, not only semantic buttons.
 - **Smart deduplication:** prefers the main chat approval card over the mirrored right-hand "Needs review" sidebar, with a 2.8 second cooldown to prevent double-clicks.
 - **Shadow DOM and iframe support:** finds Allow buttons inside shadow roots and same-origin iframes.
 - **Configurable delay:** Fast (0.4s), Balanced (1.5s, default), or Safe (3.0s) from the popup.
@@ -74,7 +75,7 @@ See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, 
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.3.0** (9 December 2026).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.4.0** (9 December 2026).
 
 ## License
 
