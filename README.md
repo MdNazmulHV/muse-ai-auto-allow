@@ -1,0 +1,81 @@
+# Muse AI Auto Allow
+
+![Muse AI Auto Allow cover](cover.png)
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
+![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
+![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
+![Version](https://img.shields.io/badge/Version-1.3.0-brightgreen.svg)
+
+**Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, or falls back to **Allow**, after a short delay you choose.
+
+> Keywords: muse ai auto allow, muse.ai auto approve, auto click allow, chrome extension auto approve, brave extension, manifest v3, meta muse automation, muse approval card auto click.
+
+## What it does
+
+| Priority | Button | When |
+| --- | --- | --- |
+| 1 | Always allow / Allow always | Selected first, whenever it appears |
+| 2 | Allow / Allow once / Allow for session | Selected when no persistent allow option exists |
+
+- **Smart deduplication:** prefers the main chat approval card over the mirrored right-hand "Needs review" sidebar, with a 2.8 second cooldown to prevent double-clicks.
+- **Shadow DOM and iframe support:** finds Allow buttons inside shadow roots and same-origin iframes.
+- **Configurable delay:** Fast (0.4s), Balanced (1.5s, default), or Safe (3.0s) from the popup.
+- **On / off toggle, click counter, and last action** in the popup.
+- **Background service worker:** re-injects the content script into open muse.ai tabs on install and startup, so no reload is needed after install.
+- **Safe by design:** rejects accordion headers, hidden buttons, and disabled buttons. Never clicks payment or purchase buttons.
+
+## Install in Brave / Chrome
+
+1. Download this repository as a ZIP, or clone it:
+   ```bash
+   git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+   ```
+2. Open `brave://extensions` in Brave, or `chrome://extensions` in Chrome.
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the extracted folder.
+5. Open `muse.ai`, reload the tab, and keep the extension Active in its popup.
+
+## Usage
+
+1. Click the extension icon in your toolbar.
+2. Choose a delay: Fast, Balanced, or Safe.
+3. Leave it Active while you work on muse.ai. When an Allow card appears, it is clicked automatically after your delay.
+4. Click Turn Off in the popup when you do not need it.
+
+## Files
+
+- `manifest.json` — Manifest V3, scope is `muse.ai` only
+- `content.js` — Finds and clicks the Allow button
+- `background.js` — Re-injects the content script into open muse.ai tabs
+- `popup.html` / `popup.js` — Toggle, delay setting, click count
+- `icons/` — Extension icons (in the release ZIP)
+- `LICENSE` — MIT License
+- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` — Project policies
+- `CHANGELOG.md` — Version history
+- `.github/` — Issue templates, pull request template, and CI workflow
+
+## Privacy
+
+No data leaves your device. The extension stores only local settings (on/off, delay, click count, last action) with `chrome.storage.local`. There is no analytics, no tracker, and no server. Full policy in [PRIVACY.md](PRIVACY.md).
+
+## Warning
+
+Auto-approving removes the human check on what Muse can access. Use it only on your own account, and turn it off when you do not need it. It only runs on `muse.ai`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). One fix or one feature per pull request, and test with Load unpacked before opening a PR.
+
+## Security
+
+See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, use a GitHub Security Advisory.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.3.0** (9 December 2026).
+
+## License
+
+MIT. See [LICENSE](LICENSE). Unofficial, not affiliated with Meta or Muse.
