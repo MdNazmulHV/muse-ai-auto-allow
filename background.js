@@ -1,4 +1,4 @@
-// Muse AI Auto Allow v1.3.0 - Service Worker
+// Muse AI Auto Allow v1.4.0 - Service Worker
 async function injectIntoMuseTabs() {
   try {
     const tabs = await chrome.tabs.query({
