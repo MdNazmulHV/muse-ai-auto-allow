@@ -19,7 +19,7 @@
     }
     * { box-sizing: border-box; }
     body {
-      width: 292px;
+      width: 298px;
       margin: 0;
       padding: 16px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -142,6 +142,12 @@
       padding: 3px 6px;
       cursor: pointer;
     }
+    input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
     .stat-val {
       font-weight: 600;
       color: var(--text);
@@ -220,7 +226,7 @@
     <h1>Muse AI Auto Allow</h1>
     <span id="badge" class="badge">Active</span>
   </div>
-  <p class="desc">Prioritizes <strong>Always allow</strong> (including <strong>Always allow for this recipient</strong>); falls back to <strong>Allow</strong>.</p>
+  <p class="desc">Works in <strong>foreground &amp; background tabs</strong>. Prioritizes <strong>Always allow</strong> over <strong>Allow</strong>.</p>
 
   <button id="toggle">Turn Off</button>
 
@@ -234,12 +240,16 @@
 
   <div class="card">
     <div class="row">
-      <label for="delay">Click delay</label>
+      <label for="delay">Foreground delay</label>
       <select id="delay">
-        <option value="400">Fast (0.4s)</option>
+        <option value="250">Instant (0.25s)</option>
         <option value="1500" selected>Balanced (1.5s)</option>
         <option value="3000">Safe (3.0s)</option>
       </select>
+    </div>
+    <div class="row">
+      <label for="allSites">Muse from Meta overlays</label>
+      <input id="allSites" type="checkbox" checked>
     </div>
     <div class="row">
       <label>Total auto-clicks</label>
@@ -251,13 +261,13 @@
   <div class="github-bar">
     <div class="gh-info">
       <a class="gh-repo" href="https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow" target="_blank" rel="noreferrer">mdnazmulhv-xirus/muse-ai-auto-allow</a>
-      <span id="ghStatus" class="gh-status">v1.5.0 · Checking GitHub...</span>
+      <span id="ghStatus" class="gh-status">v1.6.0 · Checking GitHub...</span>
     </div>
     <button id="checkUpdate" type="button">Sync Check</button>
   </div>
 
   <div class="footer">
-    <span>Scope: muse.ai</span>
+    <span>Background tabs: Instant</span>
     <button id="reset" type="button">Reset count</button>
   </div>
 
