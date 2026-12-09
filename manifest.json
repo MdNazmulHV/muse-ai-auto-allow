@@ -1,44 +1,44 @@
 {
-  "action": {
-    "default_icon": {
-      "16": "icons/icon16.png",
-      "48": "icons/icon48.png",
-      "128": "icons/icon128.png"
-    },
-    "default_popup": "popup.html",
-    "default_title": "Muse AI Auto Allow"
-  },
-  "background": {
-    "service_worker": "background.js"
-  },
-  "content_scripts": [
-    {
-      "all_frames": true,
-      "js": [
-        "content.js"
-      ],
-      "matches": [
-        "*://muse.ai/*",
-        "*://*.muse.ai/*"
-      ],
-      "run_at": "document_idle"
-    }
-  ],
-  "description": "Automatically clicks 'Always allow' / 'Allow always' when available, or falls back to 'Allow' on Muse AI.",
-  "host_permissions": [
-    "*://muse.ai/*",
-    "*://*.muse.ai/*"
-  ],
+  "manifest_version": 3,
+  "name": "Muse AI Auto Allow",
+  "version": "1.4.0",
+  "description": "Automatically clicks 'Always allow' (including 'Always allow for this recipient') when available, or falls back to 'Allow' on Muse AI.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "manifest_version": 3,
-  "name": "Muse AI Auto Allow",
   "permissions": [
     "storage",
     "scripting"
   ],
-  "version": "1.3.0"
+  "host_permissions": [
+    "*://muse.ai/*",
+    "*://*.muse.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Muse AI Auto Allow",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://muse.ai/*",
+        "*://*.muse.ai/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
 }
