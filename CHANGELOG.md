@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.0] - 2026-12-09
+
+### Added
+- GitHub update checker in `background.js`: checks the remote `manifest.json` on GitHub every 30 minutes, on install, and on startup. Shows a NEW badge and a Download ZIP button in the popup when a newer version exists.
+- Popup GitHub bar with repo link, version status, and a Sync Check button that triggers an immediate update check.
+- `update.bat` (Windows) and `update.sh` (Linux/macOS) for one-click local sync from GitHub: `git fetch origin main` then `git reset --hard origin/main`.
+- `.github/workflows/release.yml`: packages an extension ZIP and creates a GitHub Release on every push to main.
+- Manifest: added `homepage_url`, `alarms` permission, and host permissions for `raw.githubusercontent.com` and `api.github.com`.
+
+### Changed
+- Content script logic is unchanged from v1.4.0, only the version comment.
+- Icons are unchanged from v1.4.0.
+
 ## [1.4.0] - 2026-12-09
 
 ### Added
