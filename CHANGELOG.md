@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here.
 
+## [1.6.0] - 2026-12-10
+
+### Added
+- Background tab support: keeps muse.ai tabs awake (autoDiscardable false), pulses background tabs every 30 seconds, and bypasses setTimeout throttling in hidden tabs with queueMicrotask, so approvals click instantly in background tabs.
+- Muse from Meta overlays: approves Always allow / Allow prompts rendered by Muse from Meta on other pages, with a popup checkbox to turn it off (allSitesMode, on by default).
+- Foreground delay option Instant (0.25s) in the popup, next to Balanced (1.5s) and Safe (3.0s).
+- Manifest: added `tabs` permission, host permission changed to all URLs, content script matches all URLs.
+- Release workflow now packages the ZIP with Python instead of jq and zip, and excludes .gitignore, update.bat, update.sh, and .github from the release asset.
+
+### Changed
+- Content script logic now gates clicks to Muse contexts on non-muse.ai pages (Muse from Meta text, muse/xirus/approval markers, or Always allow for this recipient).
+- README: removed all em dashes, per the project style rule.
+
 ## [1.5.0] - 2026-12-09
 
 ### Added
