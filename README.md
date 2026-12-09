@@ -44,6 +44,56 @@
 4. Click **Load unpacked** and select the extracted folder.
 5. Open `muse.ai`, reload the tab, and keep the extension Active in its popup.
 
+### Install from terminal
+
+You can download the files from the terminal, but the last step still needs one click in the browser. Chrome and Brave do not allow a fully silent install of an unpacked extension from the terminal alone. That is a browser security rule, not a limit of this project.
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+```
+
+No Git installed? Download the latest release ZIP from the terminal instead:
+
+```powershell
+Invoke-WebRequest -Uri https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow/archive/refs/heads/main.zip -OutFile muse-ai-auto-allow.zip
+Expand-Archive muse-ai-auto-allow.zip -DestinationPath .
+```
+
+Linux / macOS:
+
+```bash
+git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+```
+
+Or without Git:
+
+```bash
+curl -L -o muse-ai-auto-allow.zip https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow/archive/refs/heads/main.zip
+unzip muse-ai-auto-allow.zip
+```
+
+Then open `brave://extensions` or `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `muse-ai-auto-allow` folder.
+
+### Update from terminal
+
+If you installed from a clone, update it from the terminal and reload the extension:
+
+Windows:
+
+```bat
+update.bat
+```
+
+Linux / macOS:
+
+```bash
+./update.sh
+```
+
+Then click Reload on the extension card in `brave://extensions` or `chrome://extensions`.
+
 ## Usage
 
 1. Click the extension icon in your toolbar.
@@ -53,7 +103,7 @@
 
 ## Files
 
-- `manifest.json` - Manifest V3, scope is `muse.ai` only
+- `manifest.json` - Manifest V3, host permission is all URLs since v1.6.0 (Muse from Meta overlays)
 - `content.js` - Finds and clicks the Allow button
 - `background.js` - Re-injects the content script into open muse.ai tabs
 - `popup.html` / `popup.js` - Toggle, delay setting, click count
@@ -69,7 +119,7 @@ No data leaves your device. The extension stores only local settings (on/off, de
 
 ## Warning
 
-Auto-approving removes the human check on what Muse can access. Use it only on your own account, and turn it off when you do not need it. It only runs on `muse.ai`.
+Auto-approving removes the human check on what Muse can access. Use it only on your own account, and turn it off when you do not need it. Since v1.6.0 the script runs on all pages, but clicks are gated to Muse contexts only.
 
 ## Contributing
 
