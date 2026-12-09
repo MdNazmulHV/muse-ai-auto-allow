@@ -1,6 +1,5 @@
-// Muse AI Auto Allow v1.4.0 - Content Script
+// Muse AI Auto Allow v1.5.0 - Content Script
 (() => {
-  // Cleanly tear down any previous instance upon extension reload/re-injection
   if (typeof window.__museAutoAllowCleanup === "function") {
     try {
       window.__museAutoAllowCleanup();
@@ -70,13 +69,9 @@
     return (text || "").trim().toLowerCase().replace(/\s+/g, " ");
   }
 
-  // Priority 1: Always Allow / Allow Always / Always allow for this recipient (and scoped variants)
-  // Priority 2: Allow / Allow Once / Allow for Session
-  // Priority 0: Non-matching, question, or collapsible header
   function getAllowPriority(el, rawText) {
     if (!el) return 0;
 
-    // Reject accordion/collapsible headers (e.g. "Allow XIRUS to create, edit...?")
     if (el.hasAttribute("aria-expanded")) return 0;
     if (el.querySelector("p, h1, h2, h3, h4, h5, h6, ul, ol, table, form, article, section")) {
       return 0;
@@ -85,11 +80,6 @@
     const t = norm(rawText);
     if (!t || t.length > 80 || t.endsWith("?") || t.endsWith(".")) return 0;
 
-    // Priority 1: Any "Always allow" or "Allow always" button, including:
-    // - "Always allow"
-    // - "Allow always"
-    // - "Always allow for this recipient"
-    // - "Always allow for this page / chat / session / tool / action / integration"
     if (
       t === "always allow" ||
       t === "allow always" ||
@@ -102,7 +92,6 @@
       return 1;
     }
 
-    // Priority 2: Standard single/session Allow
     if (
       /^(allow|allow\s+once|allow\s+this\s+time|allow\s+for\s+(this\s+)?session|allow\s+access)$/.test(t)
     ) {
@@ -152,7 +141,6 @@
     try {
       const matchedEls = new Set();
 
-      // Pass 1: Standard semantic buttons & menu controls
       const semanticBtns = root.querySelectorAll(
         "button, [role='button'], [role='menuitem'], [role='option'], a, input[type='button'], input[type='submit']"
       );
@@ -175,11 +163,9 @@
         }
       }
 
-      // Pass 2: Custom React pill buttons rendered as clickable <div> or <span>
       const customPills = root.querySelectorAll("div, span");
       for (const el of customPills) {
         if (el.dataset && el.dataset.autoAllowClicked === "done") continue;
-        // Skip if inside an already-matched button/container
         let hasMatchedAncestor = false;
         let p = el.parentElement;
         while (p) {
@@ -204,7 +190,6 @@
         }
       }
 
-      // Traverse Shadow DOM roots
       const all = root.querySelectorAll("*");
       for (const node of all) {
         if (node.shadowRoot) {
@@ -229,8 +214,6 @@
 
     if (candidates.length === 0) return { best: null, all: [] };
 
-    // Sort: Priority 1 ("Always allow" / "Always allow for this recipient") before Priority 2 ("Allow"),
-    // then Main Chat card (sidebar=0) before Right "Needs review" drawer (sidebar=1)
     candidates.sort((a, b) => {
       if (a.priority !== b.priority) return a.priority - b.priority;
       return a.sidebar - b.sidebar;
@@ -279,14 +262,11 @@
       if (!isContextValid() || !enabled) return;
       if (Date.now() < cooldownUntil) return;
 
-      // Re-evaluate right before clicking so if "Always allow for this recipient" mounted
-      // slightly after "Allow", we pick the Priority 1 persistent option
       const { best: currentBest, all: currentAll } = pickBestCandidate();
       if (!currentBest || !isVisible(currentBest.el)) return;
 
       triggerClick(currentBest.el);
 
-      // Mark clicked button + mirrored sidebar controls as handled for 2.8s
       currentBest.el.dataset.autoAllowClicked = "done";
       for (const item of currentAll) {
         if (item.sidebar !== currentBest.sidebar) {
