@@ -15,19 +15,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Read version from manifest.json
-        id: meta
+      - name: Package Extension ZIP
+        id: pkg
         run: |
-          VERSION=$(jq -r '.version' manifest.json)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          python3 - <<'PY'
+          import json, os, zipfile
 
-      - name: Create extension ZIP
-        run: |
-          zip -r muse-ai-auto-allow-v${{ steps.meta.outputs.version }}.zip . -x "*.git*" "*.github*" "update.bat" "update.sh"
+          with open("manifest.json", "r", encoding="utf-8") as f:
+              version = json.load(f)["version"]
+
+          zip_name = f"muse-ai-auto-allow-v{version}.zip"
+          exclude_dirs = {".git", ".github"}
+          exclude_files = {".gitignore", "update.bat", "update.sh", zip_name}
+
+          with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zf:
+              for root, dirs, files in os.walk("."):
+                  dirs[:] = [d for d in dirs if d not in exclude_dirs]
+                  for file in sorted(files):
+                      if file in exclude_files or file.endswith(".zip"):
+                          continue
+                      full_path = os.path.join(root, file)
+                      rel_path = os.path.relpath(full_path, ".")
+                      zf.write(full_path, rel_path)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={version}\n")
+              out.write(f"zip_name={zip_name}\n")
+          PY
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ steps.meta.outputs.version }}
-          name: Muse AI Auto Allow v${{ steps.meta.outputs.version }}
-          files: muse-ai-auto-allow-v${{ steps.meta.outputs.version }}.zip
+          tag_name: v${{ steps.pkg.outputs.version }}
+          name: Muse AI Auto Allow v${{ steps.pkg.outputs.version }}
+          files: ${{ steps.pkg.outputs.zip_name }}
