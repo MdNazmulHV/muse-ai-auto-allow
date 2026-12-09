@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Muse AI Auto Allow",
-  "version": "1.6.0",
-  "description": "Auto-clicks 'Always allow' (including 'Always allow for this recipient') & 'Allow' on Muse AI (even in background tabs) and Muse from Meta overlays.",
+  "version": "2.0.0",
+  "description": "Smart auto-approval for Muse AI & Muse from Meta with Always-Allow priority, background tab execution, Safety Guard deny-list, Observe mode, and Activity Log.",
   "homepage_url": "https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow",
   "icons": {
     "16": "icons/icon16.png",
