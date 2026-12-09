@@ -1,0 +1,33 @@
+name: Package Extension ZIP
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read version from manifest.json
+        id: meta
+        run: |
+          VERSION=$(jq -r '.version' manifest.json)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create extension ZIP
+        run: |
+          zip -r muse-ai-auto-allow-v${{ steps.meta.outputs.version }}.zip . -x "*.git*" "*.github*" "update.bat" "update.sh"
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: Muse AI Auto Allow v${{ steps.meta.outputs.version }}
+          files: muse-ai-auto-allow-v${{ steps.meta.outputs.version }}.zip
