@@ -1,4 +1,4 @@
-// Muse AI Auto Allow v1.5.0 - Content Script
+// Muse AI Auto Allow v1.6.0 - Content Script (Background-Tab Ready + Muse from Meta Support)
 (() => {
   if (typeof window.__museAutoAllowCleanup === "function") {
     try {
@@ -9,8 +9,12 @@
   let destroyed = false;
   let enabled = true;
   let delayMs = 1500;
+  let allSitesMode = true;
   let pendingTimer = null;
+  let microtaskQueued = false;
   let cooldownUntil = 0;
+
+  const IS_MUSE_DOMAIN = /(^|\.)muse\.ai$/i.test(window.location.hostname);
 
   function isContextValid() {
     try {
@@ -39,9 +43,10 @@
     } catch (_) {}
   }
 
-  safeStorageGet({ enabled: true, delayMs: 1500 }, (r) => {
+  safeStorageGet({ enabled: true, delayMs: 1500, allSitesMode: true }, (r) => {
     enabled = r.enabled !== false;
     delayMs = typeof r.delayMs === "number" ? r.delayMs : 1500;
+    allSitesMode = r.allSitesMode !== false;
     if (enabled) scheduleScan();
   });
 
@@ -59,6 +64,9 @@
     if (changes.delayMs && typeof changes.delayMs.newValue === "number") {
       delayMs = changes.delayMs.newValue;
     }
+    if (changes.allSitesMode) {
+      allSitesMode = changes.allSitesMode.newValue !== false;
+    }
   }
 
   if (isContextValid()) {
@@ -69,6 +77,63 @@
     return (text || "").trim().toLowerCase().replace(/\s+/g, " ");
   }
 
+  function isMuseExtensionContext(el, priority, normalizedLabel) {
+    if (IS_MUSE_DOMAIN) return true;
+    if (!allSitesMode) return false;
+
+    if (
+      priority === 1 &&
+      (normalizedLabel === "always allow for this recipient" ||
+        normalizedLabel === "allow always")
+    ) {
+      return true;
+    }
+
+    let rootNode = el.getRootNode();
+    if (rootNode && rootNode.host) {
+      const hostTag = (rootNode.host.tagName || "").toLowerCase();
+      const hostId = (rootNode.host.id || "").toLowerCase();
+      const hostClass = String(rootNode.host.className || "").toLowerCase();
+      if (
+        hostTag.includes("muse") ||
+        hostId.includes("muse") ||
+        hostClass.includes("muse") ||
+        hostTag.includes("xirus") ||
+        hostId.includes("xirus")
+      ) {
+        return true;
+      }
+    }
+
+    let cur = el.parentElement;
+    let depth = 0;
+    while (cur && depth < 8) {
+      const idClass = `${cur.id || ""} ${String(cur.className || "")}`.toLowerCase();
+      if (idClass.includes("muse") || idClass.includes("xirus") || idClass.includes("approval")) {
+        return true;
+      }
+      const txt = norm(cur.textContent || "");
+      if (
+        txt.length < 900 &&
+        (txt.includes("xirus") ||
+          txt.includes("muse from meta") ||
+          txt.includes("muse ai") ||
+          txt.includes("needs approval") ||
+          txt.includes("needs review") ||
+          txt.includes("always allow for this recipient"))
+      ) {
+        return true;
+      }
+      cur = cur.parentElement;
+      depth++;
+    }
+
+    return false;
+  }
+
+  // Priority 1: Always Allow / Allow Always / Always allow for this recipient
+  // Priority 2: Allow / Allow Once / Allow for Session
+  // Priority 0: Non-matching, question, or collapsible header
   function getAllowPriority(el, rawText) {
     if (!el) return 0;
 
@@ -80,6 +145,7 @@
     const t = norm(rawText);
     if (!t || t.length > 80 || t.endsWith("?") || t.endsWith(".")) return 0;
 
+    let priority = 0;
     if (
       t === "always allow" ||
       t === "allow always" ||
@@ -89,16 +155,15 @@
       /^always\s+allow\b/.test(t) ||
       /^allow\s+always\b/.test(t)
     ) {
-      return 1;
-    }
-
-    if (
+      priority = 1;
+    } else if (
       /^(allow|allow\s+once|allow\s+this\s+time|allow\s+for\s+(this\s+)?session|allow\s+access)$/.test(t)
     ) {
-      return 2;
+      priority = 2;
     }
 
-    return 0;
+    if (priority === 0) return 0;
+    return isMuseExtensionContext(el, priority, t) ? priority : 0;
   }
 
   function isVisible(el) {
@@ -106,15 +171,20 @@
     if (el.disabled || el.getAttribute("aria-disabled") === "true") return false;
     if (el.closest("[inert], [aria-hidden='true']")) return false;
 
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 8 || rect.height < 8) return false;
-
     const style = getComputedStyle(el);
-    return (
-      style.display !== "none" &&
-      style.visibility !== "hidden" &&
-      parseFloat(style.opacity || "1") > 0.05
-    );
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      parseFloat(style.opacity || "1") <= 0.05
+    ) {
+      return false;
+    }
+
+    const rects = el.getClientRects();
+    if (!rects || rects.length === 0) return false;
+
+    const rect = el.getBoundingClientRect();
+    return rect.width >= 6 && rect.height >= 6;
   }
 
   function isInRightSidebar(el) {
@@ -223,9 +293,12 @@
   }
 
   function triggerClick(el) {
+    const isBackground = document.hidden || document.visibilityState !== "visible";
     try {
-      el.scrollIntoView({ block: "nearest" });
-      el.focus({ preventScroll: true });
+      if (!isBackground) {
+        el.scrollIntoView({ block: "nearest" });
+        el.focus({ preventScroll: true });
+      }
       const rect = el.getBoundingClientRect();
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
@@ -249,43 +322,81 @@
     }
   }
 
+  function executeBestClick() {
+    if (!isContextValid() || !enabled) return;
+    if (Date.now() < cooldownUntil) return;
+
+    const { best: currentBest, all: currentAll } = pickBestCandidate();
+    if (!currentBest || !isVisible(currentBest.el)) return;
+
+    triggerClick(currentBest.el);
+
+    currentBest.el.dataset.autoAllowClicked = "done";
+    for (const item of currentAll) {
+      if (item.sidebar !== currentBest.sidebar) {
+        item.el.dataset.autoAllowClicked = "done";
+      }
+    }
+    cooldownUntil = Date.now() + 2500;
+
+    safeStorageGet({ clicks: 0 }, (r) => {
+      safeStorageSet({
+        clicks: (r.clicks || 0) + 1,
+        lastAction: currentBest.label,
+        lastClickAt: Date.now()
+      });
+    });
+
+    if (!document.hidden) {
+      setTimeout(scheduleScan, 2600);
+    }
+  }
+
   function scheduleScan() {
-    if (!isContextValid() || !enabled || pendingTimer) return;
+    if (!isContextValid() || !enabled) return;
     if (Date.now() < cooldownUntil) return;
 
     const { best } = pickBestCandidate();
     if (!best) return;
 
-    const wait = Math.max(250, delayMs);
+    const isBackground = document.hidden || document.visibilityState !== "visible";
+
+    // Bypass setTimeout throttling when tab is in background
+    if (isBackground) {
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+      if (!microtaskQueued) {
+        microtaskQueued = true;
+        queueMicrotask(() => {
+          microtaskQueued = false;
+          executeBestClick();
+        });
+      }
+      return;
+    }
+
+    if (pendingTimer) return;
+    const wait = Math.max(200, delayMs);
     pendingTimer = setTimeout(() => {
       pendingTimer = null;
-      if (!isContextValid() || !enabled) return;
-      if (Date.now() < cooldownUntil) return;
-
-      const { best: currentBest, all: currentAll } = pickBestCandidate();
-      if (!currentBest || !isVisible(currentBest.el)) return;
-
-      triggerClick(currentBest.el);
-
-      currentBest.el.dataset.autoAllowClicked = "done";
-      for (const item of currentAll) {
-        if (item.sidebar !== currentBest.sidebar) {
-          item.el.dataset.autoAllowClicked = "done";
-        }
-      }
-      cooldownUntil = Date.now() + 2800;
-
-      safeStorageGet({ clicks: 0 }, (r) => {
-        safeStorageSet({
-          clicks: (r.clicks || 0) + 1,
-          lastAction: currentBest.label,
-          lastClickAt: Date.now()
-        });
-      });
-
-      setTimeout(scheduleScan, 2900);
+      executeBestClick();
     }, wait);
   }
+
+  window.__museAutoAllowPulse = () => {
+    if (!destroyed && enabled) {
+      scheduleScan();
+    }
+  };
+
+  function onVisibilityChange() {
+    if (!destroyed && enabled) {
+      scheduleScan();
+    }
+  }
+  document.addEventListener("visibilitychange", onVisibilityChange);
 
   const observer = new MutationObserver(() => {
     if (!destroyed) scheduleScan();
@@ -315,6 +426,9 @@
       pendingTimer = null;
     }
     clearInterval(intervalId);
+    try {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    } catch (_) {}
     try {
       observer.disconnect();
     } catch (_) {}
