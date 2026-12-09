@@ -2,6 +2,18 @@
 
 All notable changes to this project are documented here.
 
+## [1.4.0] - 2026-12-09
+
+### Added
+- Priority 1 now includes `Always allow for this recipient` and scoped variants (`for this page / chat / session / tool / action / integration`).
+- Custom React pill buttons: Allow controls rendered as clickable div or span elements are now found and clicked.
+- More clickable roles recognised: `menuitem`, `option`, and links.
+- Label length limit raised from 55 to 80 characters, so longer Allow labels are recognised.
+- Elements containing headings, paragraphs, lists, tables, or forms are now rejected, so container text is not mistaken for a button.
+
+### Changed
+- Popup text now mentions `Always allow for this recipient`.
+
 ## [1.3.0] - 2026-12-09
 
 ### Added
