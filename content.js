@@ -1,4 +1,4 @@
-// Muse AI Auto Allow v1.6.0 - Content Script (Background-Tab Ready + Muse from Meta Support)
+// Muse AI Auto Allow v2.0.0 - Content Script
 (() => {
   if (typeof window.__museAutoAllowCleanup === "function") {
     try {
@@ -6,13 +6,38 @@
     } catch (_) {}
   }
 
+  const DEFAULT_DENY_KEYWORDS = [
+    "checkout",
+    "purchase",
+    "payment",
+    "billing",
+    "credit card",
+    "place order",
+    "pay now",
+    "wire transfer",
+    "permanently delete",
+    "delete account",
+    "delete repository",
+    "drop table"
+  ];
+
+  const MAX_ACTIVITY_LOGS = 30;
+  const MAX_RETRIES_PER_BUTTON = 3;
+  const MAX_CLICKS_PER_MINUTE = 25;
+
   let destroyed = false;
-  let enabled = true;
+  let mode = "auto"; // "auto" | "observe" | "paused"
   let delayMs = 1500;
   let allSitesMode = true;
+  let autoReviewBanners = true;
+  let safetyGuardEnabled = true;
+  let denyKeywords = [...DEFAULT_DENY_KEYWORDS];
+
   let pendingTimer = null;
   let microtaskQueued = false;
   let cooldownUntil = 0;
+  let lastReviewClickAt = 0;
+  let recentClickTimestamps = [];
 
   const IS_MUSE_DOMAIN = /(^|\.)muse\.ai$/i.test(window.location.hostname);
 
@@ -43,30 +68,66 @@
     } catch (_) {}
   }
 
-  safeStorageGet({ enabled: true, delayMs: 1500, allSitesMode: true }, (r) => {
-    enabled = r.enabled !== false;
+  function applySettings(r) {
+    // Migrate legacy boolean `enabled` if `mode` wasn't set yet
+    if (typeof r.mode === "string") {
+      mode = r.mode;
+    } else if (typeof r.enabled === "boolean") {
+      mode = r.enabled ? "auto" : "paused";
+    } else {
+      mode = "auto";
+    }
     delayMs = typeof r.delayMs === "number" ? r.delayMs : 1500;
     allSitesMode = r.allSitesMode !== false;
-    if (enabled) scheduleScan();
-  });
+    autoReviewBanners = r.autoReviewBanners !== false;
+    safetyGuardEnabled = r.safetyGuardEnabled !== false;
+    if (Array.isArray(r.denyKeywords)) {
+      denyKeywords = r.denyKeywords.map((k) => norm(k)).filter(Boolean);
+    }
+  }
+
+  safeStorageGet(
+    {
+      mode: "auto",
+      enabled: true,
+      delayMs: 1500,
+      allSitesMode: true,
+      autoReviewBanners: true,
+      safetyGuardEnabled: true,
+      denyKeywords: DEFAULT_DENY_KEYWORDS
+    },
+    (r) => {
+      applySettings(r);
+      if (mode !== "paused") scheduleScan();
+    }
+  );
 
   function onStorageChanged(changes, area) {
     if (area !== "local" || !isContextValid()) return;
-    if (changes.enabled) {
-      enabled = changes.enabled.newValue !== false;
-      if (!enabled && pendingTimer) {
-        clearTimeout(pendingTimer);
-        pendingTimer = null;
-      } else if (enabled) {
-        scheduleScan();
+    const patch = {};
+    for (const key of Object.keys(changes)) {
+      patch[key] = changes[key].newValue;
+    }
+    safeStorageGet(
+      {
+        mode: "auto",
+        enabled: true,
+        delayMs: 1500,
+        allSitesMode: true,
+        autoReviewBanners: true,
+        safetyGuardEnabled: true,
+        denyKeywords: DEFAULT_DENY_KEYWORDS
+      },
+      (r) => {
+        applySettings({ ...r, ...patch });
+        if (mode === "paused" && pendingTimer) {
+          clearTimeout(pendingTimer);
+          pendingTimer = null;
+        } else if (mode !== "paused") {
+          scheduleScan();
+        }
       }
-    }
-    if (changes.delayMs && typeof changes.delayMs.newValue === "number") {
-      delayMs = changes.delayMs.newValue;
-    }
-    if (changes.allSitesMode) {
-      allSitesMode = changes.allSitesMode.newValue !== false;
-    }
+    );
   }
 
   if (isContextValid()) {
@@ -75,6 +136,134 @@
 
   function norm(text) {
     return (text || "").trim().toLowerCase().replace(/\s+/g, " ");
+  }
+
+  function cleanDisplay(text, maxLen = 72) {
+    const s = (text || "").trim().replace(/\s+/g, " ");
+    return s.length > maxLen ? s.slice(0, maxLen - 1) + "…" : s;
+  }
+
+  // Find the nearest approval card container around a button
+  function getCardContainer(el) {
+    if (!el) return null;
+    const explicit = el.closest(
+      '[data-testid*="approval"], [data-testid*="hatch"], [role="dialog"], [role="alertdialog"], article, section'
+    );
+    if (explicit) return explicit;
+
+    // Walk up up to 6 levels looking for a container that also holds a Deny/Cancel button
+    let cur = el.parentElement;
+    let depth = 0;
+    while (cur && depth < 6) {
+      const txt = norm(cur.textContent || "");
+      if (
+        txt.length > 0 &&
+        txt.length < 1400 &&
+        (txt.includes("deny") || txt.includes("decline") || txt.includes("cancel") || txt.includes("xirus"))
+      ) {
+        return cur;
+      }
+      cur = cur.parentElement;
+      depth++;
+    }
+    return el.parentElement;
+  }
+
+  // Extract human-readable summary of what the approval card is asking to do
+  function extractCardSummary(card) {
+    if (!card) return "Muse tool permission";
+    const raw = (card.innerText || card.textContent || "").trim();
+    if (!raw) return "Muse tool permission";
+
+    const lines = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 2);
+
+    // Prefer specific "Action" line if present (e.g. "Action  Publish a new Facebook Page post")
+    for (let i = 0; i < lines.length; i++) {
+      const low = lines[i].toLowerCase();
+      if (low === "action" && lines[i + 1]) {
+        return cleanDisplay(lines[i + 1], 68);
+      }
+      if (low.startsWith("action:") || low.startsWith("action ")) {
+        const rest = lines[i].replace(/^action:?\s*/i, "").trim();
+        if (rest) return cleanDisplay(rest, 68);
+      }
+    }
+
+    // Otherwise pick the first descriptive sentence/title
+    for (const line of lines) {
+      const low = line.toLowerCase();
+      if (
+        low === "allow" ||
+        low === "always allow" ||
+        low === "always allow for this recipient" ||
+        low === "deny" ||
+        low === "needs review" ||
+        low === "needs approval"
+      ) {
+        continue;
+      }
+      return cleanDisplay(line, 68);
+    }
+
+    return "Muse tool permission";
+  }
+
+  // Safety Guard: Check if card text matches any blocked keyword
+  function findMatchedDenyKeyword(card) {
+    if (!safetyGuardEnabled || !card || denyKeywords.length === 0) return null;
+    const cardText = norm(card.innerText || card.textContent || "");
+    if (!cardText) return null;
+
+    for (const kw of denyKeywords) {
+      if (!kw) continue;
+      if (cardText.includes(kw)) {
+        return kw;
+      }
+    }
+    return null;
+  }
+
+  function appendActivityLog(entry, counterField) {
+    safeStorageGet(
+      {
+        clicks: 0,
+        blockedCount: 0,
+        observedCount: 0,
+        activityLog: []
+      },
+      (r) => {
+        const nextLog = [
+          {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            ts: Date.now(),
+            host: window.location.hostname || "muse.ai",
+            ...entry
+          },
+          ...(Array.isArray(r.activityLog) ? r.activityLog : [])
+        ].slice(0, MAX_ACTIVITY_LOGS);
+
+        const update = {
+          activityLog: nextLog,
+          lastClickAt: Date.now()
+        };
+
+        if (counterField === "clicks") {
+          update.clicks = (r.clicks || 0) + 1;
+          update.lastAction = entry.label;
+        } else if (counterField === "blocked") {
+          update.blockedCount = (r.blockedCount || 0) + 1;
+          update.blockedAlert = true;
+        } else if (counterField === "observed") {
+          update.observedCount = (r.observedCount || 0) + 1;
+          update.lastAction = `[Observe] ${entry.label}`;
+        }
+
+        safeStorageSet(update);
+      }
+    );
   }
 
   function isMuseExtensionContext(el, priority, normalizedLabel) {
@@ -89,18 +278,12 @@
       return true;
     }
 
-    let rootNode = el.getRootNode();
+    const rootNode = el.getRootNode();
     if (rootNode && rootNode.host) {
-      const hostTag = (rootNode.host.tagName || "").toLowerCase();
-      const hostId = (rootNode.host.id || "").toLowerCase();
-      const hostClass = String(rootNode.host.className || "").toLowerCase();
-      if (
-        hostTag.includes("muse") ||
-        hostId.includes("muse") ||
-        hostClass.includes("muse") ||
-        hostTag.includes("xirus") ||
-        hostId.includes("xirus")
-      ) {
+      const hostInfo = `${rootNode.host.tagName || ""} ${rootNode.host.id || ""} ${String(
+        rootNode.host.className || ""
+      )}`.toLowerCase();
+      if (hostInfo.includes("muse") || hostInfo.includes("xirus")) {
         return true;
       }
     }
@@ -133,7 +316,7 @@
 
   // Priority 1: Always Allow / Allow Always / Always allow for this recipient
   // Priority 2: Allow / Allow Once / Allow for Session
-  // Priority 0: Non-matching, question, or collapsible header
+  // Priority 0: Ignore
   function getAllowPriority(el, rawText) {
     if (!el) return 0;
 
@@ -216,6 +399,9 @@
       );
       for (const el of semanticBtns) {
         if (el.dataset && el.dataset.autoAllowClicked === "done") continue;
+        const attempts = parseInt(el.dataset?.autoAllowAttempts || "0", 10);
+        if (attempts >= MAX_RETRIES_PER_BUTTON) continue;
+
         const label =
           el.textContent ||
           el.value ||
@@ -236,6 +422,9 @@
       const customPills = root.querySelectorAll("div, span");
       for (const el of customPills) {
         if (el.dataset && el.dataset.autoAllowClicked === "done") continue;
+        const attempts = parseInt(el.dataset?.autoAllowAttempts || "0", 10);
+        if (attempts >= MAX_RETRIES_PER_BUTTON) continue;
+
         let hasMatchedAncestor = false;
         let p = el.parentElement;
         while (p) {
@@ -292,6 +481,58 @@
     return { best: candidates[0], all: candidates };
   }
 
+  // If "Always allow" isn't directly visible yet, check if the card has a
+  // "More allow options" button that reveals "Always allow"
+  function tryExpandMoreAllowOptions(card) {
+    if (!card) return false;
+    const triggers = card.querySelectorAll("button, [role='button']");
+    for (const btn of triggers) {
+      if (btn.dataset && btn.dataset.autoAllowMoreClicked === "true") continue;
+      if (!isVisible(btn)) continue;
+      const t = norm(btn.textContent || btn.getAttribute("aria-label") || "");
+      if (
+        t === "more allow options" ||
+        t === "more options" ||
+        t === "allow options"
+      ) {
+        btn.dataset.autoAllowMoreClicked = "true";
+        triggerClick(btn);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // Auto-open cross-chat or scheduled-task "Review" banners on muse.ai
+  function tryOpenReviewBanner() {
+    if (!IS_MUSE_DOMAIN || !autoReviewBanners) return false;
+    if (Date.now() - lastReviewClickAt < 10000) return false;
+
+    const buttons = document.querySelectorAll("button, [role='button']");
+    for (const btn of buttons) {
+      if (btn.dataset && btn.dataset.autoAllowReviewClicked === "true") continue;
+      if (!isVisible(btn)) continue;
+      const t = norm(btn.textContent || btn.getAttribute("aria-label") || "");
+      if (t !== "review") continue;
+
+      const banner = btn.parentElement?.parentElement || btn.parentElement;
+      const bannerTxt = norm(banner?.textContent || "");
+      if (
+        bannerTxt.includes("needs review") ||
+        bannerTxt.includes("needs approval") ||
+        bannerTxt.includes("waiting for approval") ||
+        bannerTxt.includes("side chat") ||
+        bannerTxt.includes("scheduled")
+      ) {
+        btn.dataset.autoAllowReviewClicked = "true";
+        lastReviewClickAt = Date.now();
+        triggerClick(btn);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function triggerClick(el) {
     const isBackground = document.hidden || document.visibilityState !== "visible";
     try {
@@ -322,12 +563,97 @@
     }
   }
 
+  function checkRateLimit() {
+    const now = Date.now();
+    recentClickTimestamps = recentClickTimestamps.filter((ts) => now - ts < 60000);
+    if (recentClickTimestamps.length >= MAX_CLICKS_PER_MINUTE) {
+      mode = "paused";
+      safeStorageSet({
+        mode: "paused",
+        enabled: false,
+        rateLimitPaused: true
+      });
+      return false;
+    }
+    recentClickTimestamps.push(now);
+    return true;
+  }
+
   function executeBestClick() {
-    if (!isContextValid() || !enabled) return;
+    if (!isContextValid() || mode === "paused") return;
     if (Date.now() < cooldownUntil) return;
 
     const { best: currentBest, all: currentAll } = pickBestCandidate();
-    if (!currentBest || !isVisible(currentBest.el)) return;
+    if (!currentBest || !isVisible(currentBest.el)) {
+      if (mode === "auto") {
+        tryOpenReviewBanner();
+      }
+      return;
+    }
+
+    const card = getCardContainer(currentBest.el);
+    const summary = extractCardSummary(card);
+
+    // 1. Safety Guard Check (Deny-list)
+    const matchedDeny = findMatchedDenyKeyword(card);
+    if (matchedDeny) {
+      currentBest.el.dataset.autoAllowClicked = "done";
+      for (const item of currentAll) {
+        if (item.sidebar !== currentBest.sidebar) {
+          item.el.dataset.autoAllowClicked = "done";
+        }
+      }
+      cooldownUntil = Date.now() + 2000;
+      appendActivityLog(
+        {
+          status: "blocked",
+          label: currentBest.label,
+          summary,
+          reason: `Matched safety rule: "${matchedDeny}"`
+        },
+        "blocked"
+      );
+      return;
+    }
+
+    // 2. If only Priority 2 ("Allow") is visible, check if "More allow options" can reveal "Always allow"
+    if (currentBest.priority === 2 && mode === "auto") {
+      const expanded = tryExpandMoreAllowOptions(card);
+      if (expanded) {
+        setTimeout(() => {
+          if (!destroyed && mode !== "paused") scheduleScan();
+        }, 350);
+        return;
+      }
+    }
+
+    // 3. Observe-Only (Dry Run) Mode
+    if (mode === "observe") {
+      currentBest.el.dataset.autoAllowClicked = "done";
+      for (const item of currentAll) {
+        if (item.sidebar !== currentBest.sidebar) {
+          item.el.dataset.autoAllowClicked = "done";
+        }
+      }
+      cooldownUntil = Date.now() + 2000;
+      appendActivityLog(
+        {
+          status: "observed",
+          label: currentBest.label,
+          summary,
+          reason: "Observe Only mode (dry run)"
+        },
+        "observed"
+      );
+      return;
+    }
+
+    // 4. Circuit Breaker Rate-Limit Check
+    if (!checkRateLimit()) return;
+
+    // 5. Execute Click
+    const prevAttempts = parseInt(currentBest.el.dataset?.autoAllowAttempts || "0", 10);
+    currentBest.el.dataset.autoAllowAttempts = String(prevAttempts + 1);
 
     triggerClick(currentBest.el);
 
@@ -337,31 +663,37 @@
         item.el.dataset.autoAllowClicked = "done";
       }
     }
-    cooldownUntil = Date.now() + 2500;
+    cooldownUntil = Date.now() + 2400;
 
-    safeStorageGet({ clicks: 0 }, (r) => {
-      safeStorageSet({
-        clicks: (r.clicks || 0) + 1,
-        lastAction: currentBest.label,
-        lastClickAt: Date.now()
-      });
-    });
+    appendActivityLog(
+      {
+        status: "approved",
+        label: currentBest.label,
+        summary,
+        priority: currentBest.priority
+      },
+      "clicks"
+    );
 
     if (!document.hidden) {
-      setTimeout(scheduleScan, 2600);
+      setTimeout(scheduleScan, 2500);
     }
   }
 
   function scheduleScan() {
-    if (!isContextValid() || !enabled) return;
+    if (!isContextValid() || mode === "paused") return;
     if (Date.now() < cooldownUntil) return;
 
     const { best } = pickBestCandidate();
-    if (!best) return;
+    if (!best) {
+      if (mode === "auto") {
+        tryOpenReviewBanner();
+      }
+      return;
+    }
 
     const isBackground = document.hidden || document.visibilityState !== "visible";
 
-    // Bypass setTimeout throttling when tab is in background
     if (isBackground) {
       if (pendingTimer) {
         clearTimeout(pendingTimer);
@@ -386,13 +718,13 @@
   }
 
   window.__museAutoAllowPulse = () => {
-    if (!destroyed && enabled) {
+    if (!destroyed && mode !== "paused") {
       scheduleScan();
     }
   };
 
   function onVisibilityChange() {
-    if (!destroyed && enabled) {
+    if (!destroyed && mode !== "paused") {
       scheduleScan();
     }
   }
