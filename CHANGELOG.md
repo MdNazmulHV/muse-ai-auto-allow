@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here.
 
+## [2.0.0] - 2026-12-10
+
+### Added
+- Safety Guard deny-list: inspects each approval card before clicking and blocks checkout, purchase, payment, billing, credit card, place order, pay now, wire transfer, permanently delete, delete account, delete repository, and drop table, plus custom keywords from the popup Safety Guard tab. Blocked actions show a red ! badge and need manual approval.
+- Three operating modes in the popup: Auto Approve, Observe Only (dry-run logging, blue OBS badge), and Paused.
+- Activity Log in the popup: last 30 approved, blocked, and observed actions with timestamp, site, button label, and card summary. Stored only in chrome.storage.local.
+- Circuit breaker: auto-pauses with a red LIM badge if clicks exceed 25 per minute, with a 3-retry cap per button.
+- More allow options expander: opens a More allow options menu to reveal Always allow instead of settling for a single-use Allow.
+- Review banner auto-opener: clicks Review on Needs review side-chat and scheduled-task banners on muse.ai, with a 10 second cooldown.
+- Popup rebuilt as a 3-tab UI: Controls, Activity Log, Safety Guard. Background service worker now syncs the action badge (NEW, OBS, !, LIM).
+
+### Changed
+- Content script grew from 442 lines (v1.6.0) to 774 lines. Mode replaces the old enabled boolean; legacy enabled setting migrates to Auto or Paused.
+- Icons are unchanged from v1.6.0 (same files, despite the build script claiming new icons).
+- The v2.0.0 build script as pasted had broken indentation in its final section (README write, JS check loop, ZIP packaging). Fixed locally before running; the generated files were verified with node --check.
+- Trust list from the v1.7 plan is not in v2.0.0. Still missing.
+- The short README in the build script was not used. The SEO README in this repo was kept and updated.
+
 ## [1.6.0] - 2026-12-10
 
 ### Added
