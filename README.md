@@ -8,6 +8,13 @@
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
 ![Version](https://img.shields.io/badge/Version-2.0.0-brightgreen.svg)
 
+## Contents
+
+- [Install](#install)
+- [Support](#support)
+- [Security](#security)
+- [বাংলায়](#বাংলায়)
+
 **Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
 
 > Keywords: muse ai auto allow, muse.ai auto approve, auto click allow, chrome extension auto approve, brave extension, manifest v3, meta muse automation, muse approval card auto click.
