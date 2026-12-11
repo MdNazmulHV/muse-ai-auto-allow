@@ -3,7 +3,7 @@
   "name": "Muse AI Auto Allow",
   "version": "2.0.0",
   "description": "Smart auto-approval for Muse AI & Muse from Meta with Always-Allow priority, background tab execution, Safety Guard deny-list, Observe mode, and Activity Log.",
-  "homepage_url": "https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow",
+  "homepage_url": "https://github.com/MdNazmulHV/muse-ai-auto-allow",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
