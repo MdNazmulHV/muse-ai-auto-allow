@@ -142,3 +142,7 @@ See [CHANGELOG.md](CHANGELOG.md). Current version: **2.0.0** (10 December 2026).
 ## License
 
 MIT. See [LICENSE](LICENSE). Unofficial, not affiliated with Meta or Muse.
+
+## বাংলায়
+
+আমি মো. নাজমুল হাসান ভূঁইয়া, টাঙ্গাইল থেকে। MBSTU তে BBA Management পড়ছি। AI দিয়ে vibe coding করে মানুষের কাজে লাগে এমন টুল আর ওয়েবসাইট বানাই।
