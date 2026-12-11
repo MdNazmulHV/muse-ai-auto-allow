@@ -23,7 +23,7 @@
 - **Background tab support:** keeps muse.ai tabs awake so Brave Memory Saver does not discard them, and bypasses background timer throttling, so approvals click even when muse.ai is in a background tab. Background clicks run instantly, without the foreground delay.
 - **Muse from Meta overlays:** also approves Always allow / Allow prompts rendered by Muse from Meta on other pages. Toggle it off in the popup with the "Muse from Meta overlays" checkbox.
 - **Scope note:** v1.6.0 requests host permission for all URLs and injects the content script on all pages, so it can catch Muse from Meta overlays anywhere. Clicks are still gated to Muse contexts only.
-- **GitHub update checker:** background service worker checks `raw.githubusercontent.com/mdnazmulhv-xirus/muse-ai-auto-allow/main/manifest.json` every 30 minutes, and on install and startup. When a newer version is on GitHub, the popup shows a NEW badge and a Download ZIP button.
+- **GitHub update checker:** background service worker checks `raw.githubusercontent.com/MdNazmulHV/muse-ai-auto-allow/main/manifest.json` every 30 minutes, and on install and startup. When a newer version is on GitHub, the popup shows a NEW badge and a Download ZIP button.
 - **One-click local sync:** `update.bat` (Windows) or `update.sh` (Linux/macOS) runs `git fetch origin main` and `git reset --hard origin/main` in the cloned folder, then Reload in `brave://extensions`. Warning: `reset --hard` discards local changes in that folder.
 - **Auto release workflow:** `.github/workflows/release.yml` packages a ZIP and creates a GitHub Release on every push to main.
 - **Smart deduplication:** prefers the main chat approval card over the mirrored right-hand "Needs review" sidebar, with a 2.8 second cooldown to prevent double-clicks.
@@ -43,7 +43,7 @@
 
 1. Download this repository as a ZIP, or clone it:
    ```bash
-   git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+   git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
    ```
 2. Open `brave://extensions` in Brave, or `chrome://extensions` in Chrome.
 3. Enable **Developer mode** (top-right toggle).
@@ -57,26 +57,26 @@ You can download the files from the terminal, but the last step still needs one 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
 ```
 
 No Git installed? Download the latest release ZIP from the terminal instead:
 
 ```powershell
-Invoke-WebRequest -Uri https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow/archive/refs/heads/main.zip -OutFile muse-ai-auto-allow.zip
+Invoke-WebRequest -Uri https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip -OutFile muse-ai-auto-allow.zip
 Expand-Archive muse-ai-auto-allow.zip -DestinationPath .
 ```
 
 Linux / macOS:
 
 ```bash
-git clone https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow.git
+git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
 ```
 
 Or without Git:
 
 ```bash
-curl -L -o muse-ai-auto-allow.zip https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow/archive/refs/heads/main.zip
+curl -L -o muse-ai-auto-allow.zip https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip
 unzip muse-ai-auto-allow.zip
 ```
 
