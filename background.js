@@ -1,5 +1,5 @@
 // Muse AI Auto Allow v2.0.0 - Service Worker
-const GITHUB_OWNER = "mdnazmulhv-xirus";
+const GITHUB_OWNER = "MdNazmulHV";
 const GITHUB_REPO = "muse-ai-auto-allow";
 const GITHUB_BRANCH = "main";
 
