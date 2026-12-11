@@ -177,7 +177,7 @@ function loadState() {
       hasUpdate: false,
       remoteVersion: "",
       updateCheckError: "",
-      zipDownloadUrl: "https://github.com/mdnazmulhv-xirus/muse-ai-auto-allow/archive/refs/heads/main.zip"
+      zipDownloadUrl: "https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip"
     },
     render
   );
