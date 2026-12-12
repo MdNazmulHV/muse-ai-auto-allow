@@ -24,7 +24,7 @@
     }
     * { box-sizing: border-box; }
     body {
-      width: 332px;
+      width: 340px;
       margin: 0;
       padding: 14px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -61,7 +61,6 @@
       color: var(--red-text);
     }
 
-    /* Segmented Mode Selector */
     .mode-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -96,7 +95,6 @@
       color: #ffffff;
     }
 
-    /* Navigation Tabs */
     .tabs {
       display: flex;
       border-bottom: 1px solid var(--border);
@@ -121,7 +119,6 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Banners */
     .banner {
       display: none;
       margin-bottom: 10px;
@@ -147,7 +144,7 @@
       gap: 8px;
     }
     .btn-xs {
-      padding: 4px 8px;
+      padding: 5px 9px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #ffffff;
@@ -158,8 +155,14 @@
       text-decoration: none;
       white-space: nowrap;
     }
+    .btn-xs:hover { background: #f1f5f9; }
+    .btn-xs.dark {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .btn-xs.dark:hover { background: #1e293b; }
 
-    /* Cards & Rows */
     .card {
       padding: 10px 12px;
       background: var(--surface);
@@ -216,7 +219,60 @@
       margin-top: 2px;
     }
 
-    /* Activity Log */
+    .github-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gh-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .gh-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .gh-repo {
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .gh-repo:hover { text-decoration: underline; }
+    .gh-status { color: var(--muted); font-size: 10.5px; }
+    .gh-btns {
+      display: flex;
+      gap: 5px;
+    }
+    .update-note {
+      display: none;
+      font-size: 10.5px;
+      line-height: 1.4;
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .update-note.show { display: block; }
+    .update-note-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
     .log-list {
       max-height: 225px;
       overflow-y: auto;
@@ -267,7 +323,6 @@
       color: var(--muted);
     }
 
-    /* Safety Rules */
     .helper {
       font-size: 11px;
       color: var(--muted);
@@ -319,33 +374,6 @@
       cursor: pointer;
     }
 
-    /* GitHub Bar & Footer */
-    .github-bar {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-    }
-    .gh-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-    .gh-repo {
-      color: var(--text);
-      font-weight: 600;
-      text-decoration: none;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .gh-status { color: var(--muted); font-size: 10.5px; }
     .footer {
       margin-top: 8px;
       display: flex;
@@ -388,7 +416,7 @@
   <div id="updateBanner" class="banner update">
     <div class="banner-row">
       <span id="updateTitle">New version on GitHub!</span>
-      <a id="downloadZipLink" class="btn-xs" href="https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip" target="_blank" rel="noreferrer">ZIP</a>
+      <button id="bannerSelfUpdateBtn" class="btn-xs dark" type="button">Update &amp; Reload</button>
     </div>
   </div>
 
@@ -425,6 +453,10 @@
         </select>
       </div>
       <div class="row">
+        <label for="blueButtonsToggle">Blue primary buttons (Send / Allow)</label>
+        <input id="blueButtonsToggle" type="checkbox" checked>
+      </div>
+      <div class="row">
         <label for="safetyToggle">Safety Guard deny-list</label>
         <input id="safetyToggle" type="checkbox" checked>
       </div>
@@ -438,12 +470,25 @@
       </div>
     </div>
 
-    <div class="github-bar">
-      <div class="gh-info">
-        <a class="gh-repo" href="https://github.com/MdNazmulHV/muse-ai-auto-allow" target="_blank" rel="noreferrer">MdNazmulHV/muse-ai-auto-allow</a>
-        <span id="ghStatus" class="gh-status">v2.0.0 · Checking GitHub...</span>
+    <div class="github-box">
+      <div class="gh-top">
+        <div class="gh-info">
+          <a class="gh-repo" href="https://github.com/MdNazmulHV/muse-ai-auto-allow" target="_blank" rel="noreferrer">MdNazmulHV/muse-ai-auto-allow</a>
+          <span id="ghStatus" class="gh-status">v2.2.0 · Checking GitHub...</span>
+        </div>
+        <div class="gh-btns">
+          <button id="checkUpdate" class="btn-xs" type="button" title="Check GitHub version">Check</button>
+          <button id="selfUpdateBtn" class="btn-xs dark" type="button" title="Download latest ZIP from GitHub, update files & reload">Update &amp; Reload</button>
+        </div>
       </div>
-      <button id="checkUpdate" class="btn-xs" type="button">Sync</button>
+
+      <div id="updateNote" class="update-note">
+        <div id="updateNoteText">ZIP downloaded! Run <code>setup-auto-updater.bat</code> (Windows) or <code>./setup-auto-updater.sh</code> (Linux) once for full hands-free self-update, or extract &amp; click Reload below:</div>
+        <div class="update-note-actions">
+          <button id="reloadNowBtn" class="btn-xs dark" type="button">Reload Extension Now</button>
+          <button id="copyExtIdBtn" class="btn-xs" type="button">Copy Extension ID</button>
+        </div>
+      </div>
     </div>
 
     <div class="footer">

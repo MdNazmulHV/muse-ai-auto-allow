@@ -1,7 +1,8 @@
-// Muse AI Auto Allow v2.0.0 - Service Worker
+// Muse AI Auto Allow v2.2.0 - Service Worker (1-Click GitHub Self-Update & Reload + Background Waker)
 const GITHUB_OWNER = "MdNazmulHV";
 const GITHUB_REPO = "muse-ai-auto-allow";
 const GITHUB_BRANCH = "main";
+const NATIVE_HOST_NAME = "com.xirus.muse_auto_allow_updater";
 
 const RAW_MANIFEST_URL = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/manifest.json`;
 const REPO_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
@@ -154,6 +155,141 @@ async function checkGitHubUpdate() {
   }
 }
 
+function downloadGitHubZip() {
+  return new Promise((resolve, reject) => {
+    const url = `${ZIP_DOWNLOAD_URL}?t=${Date.now()}`;
+    chrome.downloads.download(
+      {
+        url,
+        filename: "muse-ai-auto-allow-update.zip",
+        conflictAction: "overwrite",
+        saveAs: false
+      },
+      (downloadId) => {
+        if (chrome.runtime.lastError || !downloadId) {
+          reject(new Error(chrome.runtime.lastError?.message || "Failed to start ZIP download"));
+          return;
+        }
+
+        const timeout = setTimeout(() => {
+          chrome.downloads.onChanged.removeListener(onChanged);
+          reject(new Error("Download timed out"));
+        }, 45000);
+
+        function onChanged(delta) {
+          if (delta.id !== downloadId) return;
+          if (delta.state && delta.state.current === "complete") {
+            clearTimeout(timeout);
+            chrome.downloads.onChanged.removeListener(onChanged);
+            chrome.downloads.search({ id: downloadId }, (items) => {
+              const item = items && items[0];
+              if (item && item.filename) {
+                resolve({ downloadId, filename: item.filename });
+              } else {
+                reject(new Error("Downloaded ZIP path not found"));
+              }
+            });
+          } else if (delta.state && delta.state.current === "interrupted") {
+            clearTimeout(timeout);
+            chrome.downloads.onChanged.removeListener(onChanged);
+            reject(new Error(delta.error?.current || "Download interrupted"));
+          }
+        }
+
+        chrome.downloads.onChanged.addListener(onChanged);
+      }
+    );
+  });
+}
+
+function applyZipViaNativeHost(zipPath) {
+  return new Promise((resolve) => {
+    try {
+      chrome.runtime.sendNativeMessage(
+        NATIVE_HOST_NAME,
+        { action: "update_and_reload", zipPath },
+        (response) => {
+          if (chrome.runtime.lastError) {
+            resolve({
+              ok: false,
+              nativeMissing: true,
+              error: chrome.runtime.lastError.message || "Native updater not installed"
+            });
+            return;
+          }
+          if (response && response.ok) {
+            resolve({ ok: true, response });
+          } else {
+            resolve({
+              ok: false,
+              nativeMissing: false,
+              error: (response && response.error) || "Updater returned failure"
+            });
+          }
+        }
+      );
+    } catch (err) {
+      resolve({ ok: false, nativeMissing: true, error: String(err) });
+    }
+  });
+}
+
+async function downloadAndSelfUpdate() {
+  await chrome.storage.local.set({
+    updateStatus: "downloading",
+    updateError: ""
+  });
+
+  let downloaded;
+  try {
+    downloaded = await downloadGitHubZip();
+  } catch (err) {
+    const msg = String(err.message || err);
+    await chrome.storage.local.set({
+      updateStatus: "error",
+      updateError: msg
+    });
+    return { ok: false, stage: "download", error: msg };
+  }
+
+  await chrome.storage.local.set({
+    updateStatus: "extracting",
+    lastDownloadedZipPath: downloaded.filename
+  });
+
+  const applyRes = await applyZipViaNativeHost(downloaded.filename);
+  if (applyRes.ok) {
+    await chrome.storage.local.set({
+      updateStatus: "reloading",
+      hasUpdate: false,
+      nativeUpdaterConnected: true,
+      updateError: ""
+    });
+    setTimeout(() => {
+      chrome.runtime.reload();
+    }, 250);
+    return { ok: true, autoReloading: true, zipPath: downloaded.filename };
+  }
+
+  try {
+    chrome.downloads.show(downloaded.downloadId);
+  } catch (_) {}
+
+  await chrome.storage.local.set({
+    updateStatus: "manual_extract_needed",
+    nativeUpdaterConnected: false,
+    updateError: applyRes.error || ""
+  });
+
+  return {
+    ok: false,
+    stage: "extract",
+    nativeMissing: Boolean(applyRes.nativeMissing),
+    zipPath: downloaded.filename,
+    error: applyRes.error
+  };
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && (changes.mode || changes.hasUpdate || changes.blockedAlert || changes.rateLimitPaused)) {
     syncBadge();
@@ -211,6 +347,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "CHECK_GITHUB_UPDATE") {
     checkGitHubUpdate().then(sendResponse);
     return true;
+  }
+  if (msg.type === "DOWNLOAD_AND_SELF_UPDATE") {
+    downloadAndSelfUpdate().then(sendResponse);
+    return true;
+  }
+  if (msg.type === "RELOAD_EXTENSION_NOW") {
+    chrome.runtime.reload();
+    return false;
   }
   if (msg.type === "CLEAR_ALERTS") {
     chrome.storage.local.set({ blockedAlert: false, rateLimitPaused: false }).then(() => {

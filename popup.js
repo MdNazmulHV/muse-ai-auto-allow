@@ -24,19 +24,25 @@ const dismissAlertBtn = document.getElementById("dismissAlert");
 
 const updateBanner = document.getElementById("updateBanner");
 const updateTitle = document.getElementById("updateTitle");
-const downloadZipLink = document.getElementById("downloadZipLink");
+const bannerSelfUpdateBtn = document.getElementById("bannerSelfUpdateBtn");
 
 const clicksEl = document.getElementById("clicks");
 const blockedCountEl = document.getElementById("blockedCount");
 const observedCountEl = document.getElementById("observedCount");
 
 const delaySelect = document.getElementById("delay");
+const blueButtonsToggle = document.getElementById("blueButtonsToggle");
 const safetyToggle = document.getElementById("safetyToggle");
 const reviewToggle = document.getElementById("reviewToggle");
 const allSitesCheckbox = document.getElementById("allSites");
 
 const ghStatus = document.getElementById("ghStatus");
 const checkUpdateBtn = document.getElementById("checkUpdate");
+const selfUpdateBtn = document.getElementById("selfUpdateBtn");
+const updateNote = document.getElementById("updateNote");
+const updateNoteText = document.getElementById("updateNoteText");
+const reloadNowBtn = document.getElementById("reloadNowBtn");
+const copyExtIdBtn = document.getElementById("copyExtIdBtn");
 const resetStatsBtn = document.getElementById("resetStats");
 
 const logListEl = document.getElementById("logList");
@@ -49,6 +55,7 @@ const saveDenyBtn = document.getElementById("saveDeny");
 
 const localManifestVersion = chrome.runtime.getManifest().version;
 let denyEditorDirty = false;
+let updatingInProgress = false;
 
 function timeAgo(ts) {
   if (!ts) return "";
@@ -126,10 +133,11 @@ function render(state) {
   }
 
   clicksEl.textContent = String(state.clicks || 0);
-  blockedCountEl.textContent = String(state.blockedCount || 0);
+  if (blockedCountEl) blockedCountEl.textContent = String(state.blockedCount || 0);
   observedCountEl.textContent = String(state.observedCount || 0);
 
   delaySelect.value = String(delayMs);
+  blueButtonsToggle.checked = state.blueButtonsMode !== false;
   safetyToggle.checked = state.safetyGuardEnabled !== false;
   reviewToggle.checked = state.autoReviewBanners !== false;
   allSitesCheckbox.checked = state.allSitesMode !== false;
@@ -139,7 +147,6 @@ function render(state) {
     denyInput.value = list.join("\n");
   }
 
-  if (state.zipDownloadUrl) downloadZipLink.href = state.zipDownloadUrl;
   if (state.hasUpdate && state.remoteVersion) {
     updateBanner.classList.add("show");
     updateTitle.textContent = `Update v${state.remoteVersion} available!`;
@@ -155,6 +162,13 @@ function render(state) {
     }
   }
 
+  if (state.updateStatus === "manual_extract_needed") {
+    updateNote.classList.add("show");
+  } else if (state.updateStatus === "error" && state.updateError) {
+    updateNote.classList.add("show");
+    updateNoteText.textContent = `Update error: ${state.updateError}`;
+  }
+
   renderLogs(state.activityLog);
 }
 
@@ -167,6 +181,7 @@ function loadState() {
       blockedCount: 0,
       observedCount: 0,
       delayMs: 1500,
+      blueButtonsMode: true,
       safetyGuardEnabled: true,
       autoReviewBanners: true,
       allSitesMode: true,
@@ -177,13 +192,43 @@ function loadState() {
       hasUpdate: false,
       remoteVersion: "",
       updateCheckError: "",
-      zipDownloadUrl: "https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip"
+      updateStatus: "",
+      updateError: ""
     },
     render
   );
 }
 
-// Mode switching
+function triggerSelfUpdate() {
+  if (updatingInProgress) return;
+  updatingInProgress = true;
+  selfUpdateBtn.disabled = true;
+  bannerSelfUpdateBtn.disabled = true;
+  selfUpdateBtn.textContent = "Downloading...";
+  bannerSelfUpdateBtn.textContent = "Downloading...";
+  ghStatus.textContent = "Downloading ZIP from GitHub...";
+
+  chrome.runtime.sendMessage({ type: "DOWNLOAD_AND_SELF_UPDATE" }, (res) => {
+    updatingInProgress = false;
+    selfUpdateBtn.disabled = false;
+    bannerSelfUpdateBtn.disabled = false;
+    selfUpdateBtn.textContent = "Update & Reload";
+    bannerSelfUpdateBtn.textContent = "Update & Reload";
+
+    if (res && res.ok) {
+      ghStatus.textContent = "Updated! Reloading extension...";
+    } else {
+      updateNote.classList.add("show");
+      if (res && res.stage === "extract") {
+        ghStatus.textContent = "ZIP downloaded! Extract & click Reload";
+      } else {
+        ghStatus.textContent = "Download failed — check connection";
+      }
+    }
+    loadState();
+  });
+}
+
 modeBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const nextMode = btn.dataset.mode;
@@ -198,7 +243,6 @@ modeBtns.forEach((btn) => {
   });
 });
 
-// Tab switching
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
@@ -213,6 +257,10 @@ dismissAlertBtn.addEventListener("click", () => {
 
 delaySelect.addEventListener("change", () => {
   chrome.storage.local.set({ delayMs: Number(delaySelect.value) || 1500 }, loadState);
+});
+
+blueButtonsToggle.addEventListener("change", () => {
+  chrome.storage.local.set({ blueButtonsMode: blueButtonsToggle.checked }, loadState);
 });
 
 safetyToggle.addEventListener("change", () => {
@@ -279,9 +327,26 @@ checkUpdateBtn.addEventListener("click", () => {
   checkUpdateBtn.textContent = "...";
   chrome.runtime.sendMessage({ type: "CHECK_GITHUB_UPDATE" }, () => {
     checkUpdateBtn.disabled = false;
-    checkUpdateBtn.textContent = "Sync";
+    checkUpdateBtn.textContent = "Check";
     loadState();
   });
+});
+
+selfUpdateBtn.addEventListener("click", triggerSelfUpdate);
+bannerSelfUpdateBtn.addEventListener("click", triggerSelfUpdate);
+
+reloadNowBtn.addEventListener("click", () => {
+  chrome.runtime.sendMessage({ type: "RELOAD_EXTENSION_NOW" });
+});
+
+copyExtIdBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(chrome.runtime.id);
+    copyExtIdBtn.textContent = "Copied ID!";
+    setTimeout(() => {
+      copyExtIdBtn.textContent = "Copy Extension ID";
+    }, 1200);
+  } catch (_) {}
 });
 
 chrome.storage.onChanged.addListener(loadState);

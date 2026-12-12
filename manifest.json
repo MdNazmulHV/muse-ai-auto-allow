@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Muse AI Auto Allow",
-  "version": "2.0.0",
-  "description": "Smart auto-approval for Muse AI & Muse from Meta with Always-Allow priority, background tab execution, Safety Guard deny-list, Observe mode, and Activity Log.",
+  "version": "2.2.0",
+  "description": "Auto-clicks 'Always allow', 'Allow', 'Send', and blue primary approval buttons on Muse AI (foreground & background tabs) with Safety Guard, Activity Log, and 1-click GitHub self-update.",
   "homepage_url": "https://github.com/MdNazmulHV/muse-ai-auto-allow",
   "icons": {
     "16": "icons/icon16.png",
@@ -13,7 +13,9 @@
     "storage",
     "scripting",
     "alarms",
-    "tabs"
+    "tabs",
+    "downloads",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "<all_urls>"
