@@ -24,9 +24,9 @@ jobs:
           with open("manifest.json", "r", encoding="utf-8") as f:
               version = json.load(f)["version"]
 
-          zip_name = f"muse-ai-auto-allow-v{version}.zip"
-          exclude_dirs = {".git", ".github"}
-          exclude_files = {".gitignore", "update.bat", "update.sh", zip_name}
+          zip_name = f"muse-pilot-v{version}.zip"
+          exclude_dirs = {".git", ".github", ".updater", "node_modules"}
+          exclude_files = {".gitignore", "cover.png", "update.bat", "update.sh", zip_name}
 
           with zipfile.ZipFile(zip_name, "w", zipfile.ZIP_DEFLATED) as zf:
               for root, dirs, files in os.walk("."):
@@ -47,5 +47,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.pkg.outputs.version }}
-          name: Muse AI Auto Allow v${{ steps.pkg.outputs.version }}
+          name: Muse Pilot v${{ steps.pkg.outputs.version }}
           files: ${{ steps.pkg.outputs.zip_name }}
