@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Muse AI Auto Allow",
-  "version": "2.2.0",
-  "description": "Auto-clicks 'Always allow', 'Allow', 'Send', and blue primary approval buttons on Muse AI (foreground & background tabs) with Safety Guard, Activity Log, and 1-click GitHub self-update.",
+  "name": "Muse Pilot",
+  "version": "2.5.0",
+  "description": "Muse Pilot: clean icon-first autonomous companion for muse.ai with one-click toggles, Smart Tab Guard, Auto-Login, and Update & Reload.",
   "homepage_url": "https://github.com/MdNazmulHV/muse-ai-auto-allow",
   "icons": {
     "16": "icons/icon16.png",
@@ -25,7 +25,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Muse AI Auto Allow",
+    "default_title": "Muse Pilot",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
@@ -33,6 +33,17 @@
     }
   },
   "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "shadow-hook.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
     {
       "matches": [
         "<all_urls>"

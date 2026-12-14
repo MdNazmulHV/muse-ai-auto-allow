@@ -1,31 +1,42 @@
 # Privacy Policy
 
-Last updated: 9 December 2026
+Last updated: 14 December 2026
 
 ## Data collected
 
-None. Muse AI Auto Allow collects no personal data, no browsing history, and no account information.
+Muse Pilot collects no personal data for the developer. There is no analytics, tracker, advertising, or developer server.
 
 ## Data stored locally
 
-The extension stores only these settings in your browser, using `chrome.storage.local`:
+The extension stores settings and operational state in `chrome.storage.local` on your device, including:
 
-- Whether auto-allow is on or off
-- Click delay in milliseconds
-- Total auto-click count
-- Last clicked action label
+- Operating mode and feature toggles
+- Click delay, counters, last action, and the last 30 Activity Log entries
+- Safety Guard keywords
+- Auto-Loop prompt, goal anchor, idle time, maximum turns, and stop reason
+- Tab Guard limit and closed-tab count
+- Default Google account email, per-site email rules, and excluded login domains that you enter
+- GitHub update check status and downloaded update ZIP path
 
-This data stays on your device. It is not sent to any server, and it is not shared with any third party.
+This data stays in your browser profile unless you delete the extension data or share it yourself.
 
 ## Permissions
 
-- `storage`: to save the settings above.
-- `scripting`: to re-inject the content script into open muse.ai tabs on install and startup.
-- Host permission `*://muse.ai/*`: the extension runs only on muse.ai.
+- `storage`: saves the local settings above.
+- `scripting`: injects and pulses content scripts in open tabs.
+- `alarms`: schedules update checks and background keepalive checks.
+- `tabs`: finds muse.ai tabs, prevents discarding, and powers Smart Tab Guard.
+- `downloads`: downloads the update ZIP from GitHub.
+- `nativeMessaging`: communicates with the optional local updater that you install yourself.
+- Host permission `<all_urls>`: detects Muse overlays, approval cards, and Google sign-in flows on pages Muse opens.
+
+## Network requests
+
+The extension itself checks `raw.githubusercontent.com/MdNazmulHV/muse-ai-auto-allow/main/manifest.json` for updates and downloads the repository ZIP from GitHub when you use Update and Reload. It does not send your settings, Activity Log, email rules, or browsing history to the developer.
 
 ## Third parties
 
-There are no third-party services, analytics, trackers, or ads in this extension.
+GitHub serves the update check and ZIP download. Pages you visit, Muse, and Google sign-in pages process data under their own policies when you use them.
 
 ## Contact
 

@@ -1,155 +1,152 @@
-# Muse AI Auto Allow
+# Muse Pilot
 
-![Muse AI Auto Allow cover](cover.png)
+![Muse Pilot cover](cover.png)
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue.svg)
 ![Brave](https://img.shields.io/badge/Brave-Compatible-orange.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Compatible-yellow.svg)
-![Version](https://img.shields.io/badge/Version-2.0.0-brightgreen.svg)
+![Version](https://img.shields.io/badge/Version-2.5.0-brightgreen.svg)
+
+**Muse Pilot** is a Brave and Chrome Manifest V3 extension for long autonomous Muse sessions on [muse.ai](https://muse.ai). It is the updated version of Muse AI Auto Allow. It can approve Muse permission cards, keep an idle Muse chat moving with an Auto-Loop prompt, guard against tab overload, help with Google sign-in steps, and check GitHub for updates.
+
+> Keywords: muse pilot, muse ai auto allow, muse.ai auto approve, auto click allow, muse autonomous, auto continue prompt, chrome extension, brave extension, manifest v3, meta muse automation.
 
 ## Contents
 
+- [Features](#features)
 - [Install](#install)
-- [Support](#support)
-- [Security](#security)
+- [Usage](#usage)
+- [Safety](#safety)
+- [Permissions](#permissions)
+- [Update and Reload](#update-and-reload)
+- [Privacy](#privacy)
 - [বাংলায়](#বাংলায়)
 
-**Muse AI Auto Allow** is a Brave and Chrome Manifest V3 extension that automatically approves tool permission prompts on [muse.ai](https://muse.ai). When Muse shows an approval card, the extension clicks **Always allow** first, including **Always allow for this recipient**, or falls back to **Allow**, after a short delay you choose.
+## Features
 
-> Keywords: muse ai auto allow, muse.ai auto approve, auto click allow, chrome extension auto approve, brave extension, manifest v3, meta muse automation, muse approval card auto click.
+- **Auto-Allow:** clicks **Always allow** first, including scoped variants such as **Always allow for this recipient**, then falls back to **Allow** or **Allow once**.
+- **Allow only or Allow + Send:** choose whether Send actions are included. Allow only is the safer choice.
+- **Blue primary buttons:** optional support for Muse approval controls rendered as blue primary buttons, pill buttons, clickable divs, spans, menu items, and shadow DOM elements.
+- **Review banners:** opens Needs review banners from side chats and scheduled tasks so hidden approvals can surface.
+- **Background tabs:** keeps muse.ai tabs awake and pulses background tabs so approvals do not stall when the chat is not focused.
+- **Auto-Loop:** when enabled, sends a continue prompt after the selected idle time. The default prompt tells Muse not to repeat completed work, decide small matters itself, skip blocked items, and find the next relevant safe task inside the same goal.
+- **Auto-Loop hard stops:** stops for OTP, 2FA, passkey, CAPTCHA, usage limits, payment approval, account restriction, and rate limits.
+- **Smart Tab Guard:** caps open tabs at 15 by default and closes inactive finished or done tabs. Pinned tabs, active tabs, and muse.ai tabs are protected.
+- **Auto-Login:** can click Continue with Google, select the configured Google account, open login tabs from Muse cards, and resume after sign-in. Excluded login domains and per-site email rules are supported.
+- **Observe Only:** logs what would have been clicked without clicking.
+- **Safety Guard:** blocks cards matching checkout, purchase, payment, billing, credit card, place order, pay now, wire transfer, permanently delete, delete account, delete repository, drop table, and your custom keywords.
+- **Activity Log:** stores the last 30 approved, blocked, and observed actions locally.
+- **Circuit breaker:** pauses if clicks exceed 25 in one minute.
+- **Update and Reload:** checks this GitHub repository for a newer manifest version and can download the update ZIP. Full automatic replacement and reload needs the optional native updater setup below.
 
-## What it does
+## Install
 
-| Priority | Button | When |
-| --- | --- | --- |
-| 1 | Always allow / Allow always / Always allow for this recipient | Selected first, whenever it appears |
-| 2 | Allow / Allow once / Allow for session | Selected when no persistent allow option exists |
+1. Download the latest release ZIP from [Releases](https://github.com/MdNazmulHV/muse-ai-auto-allow/releases), or clone the repository:
 
-- **Custom React pill buttons:** also finds Allow controls rendered as clickable div or span elements, not only semantic buttons.
-- **Background tab support:** keeps muse.ai tabs awake so Brave Memory Saver does not discard them, and bypasses background timer throttling, so approvals click even when muse.ai is in a background tab. Background clicks run instantly, without the foreground delay.
-- **Muse from Meta overlays:** also approves Always allow / Allow prompts rendered by Muse from Meta on other pages. Toggle it off in the popup with the "Muse from Meta overlays" checkbox.
-- **Scope note:** v1.6.0 requests host permission for all URLs and injects the content script on all pages, so it can catch Muse from Meta overlays anywhere. Clicks are still gated to Muse contexts only.
-- **GitHub update checker:** background service worker checks `raw.githubusercontent.com/MdNazmulHV/muse-ai-auto-allow/main/manifest.json` every 30 minutes, and on install and startup. When a newer version is on GitHub, the popup shows a NEW badge and a Download ZIP button.
-- **One-click local sync:** `update.bat` (Windows) or `update.sh` (Linux/macOS) runs `git fetch origin main` and `git reset --hard origin/main` in the cloned folder, then Reload in `brave://extensions`. Warning: `reset --hard` discards local changes in that folder.
-- **Auto release workflow:** `.github/workflows/release.yml` packages a ZIP and creates a GitHub Release on every push to main.
-- **Smart deduplication:** prefers the main chat approval card over the mirrored right-hand "Needs review" sidebar, with a 2.8 second cooldown to prevent double-clicks.
-- **Shadow DOM and iframe support:** finds Allow buttons inside shadow roots and same-origin iframes.
-- **Configurable delay:** Fast (0.4s), Balanced (1.5s, default), or Safe (3.0s) from the popup.
-- **On / off toggle, click counter, and last action** in the popup.
-- **Background service worker:** re-injects the content script into open muse.ai tabs on install and startup, so no reload is needed after install.
-- **Safe by design:** rejects accordion headers, hidden buttons, and disabled buttons. Never clicks payment or purchase buttons.
-- **Safety Guard deny-list (v2.0.0):** inspects each approval card before clicking and blocks high-risk prompts such as checkout, purchase, payment, billing, credit card, place order, permanently delete, delete account, and delete repository, plus any custom keywords you add in the popup. Blocked actions show a red ! badge and need manual approval.
-- **Three modes (v2.0.0):** Auto Approve, Observe Only, and Paused. Observe Only logs what would have been clicked without clicking anything, with a blue OBS badge.
-- **Activity Log (v2.0.0):** the popup shows the last 30 approved, blocked, and observed actions with time, site, button label, and a short summary. Logs stay on your device only.
-- **Circuit breaker (v2.0.0):** auto-pauses with a red LIM badge if clicks exceed 25 in one minute.
-- **More allow options expander (v2.0.0):** when Always allow is hidden inside a More allow options menu, the extension opens that menu first instead of settling for a single-use Allow.
-- **Review banner auto-opener (v2.0.0):** opens Needs review side-chat and scheduled-task banners on muse.ai so background approvals surface without manual clicks.
-
-## Install in Brave / Chrome
-
-1. Download this repository as a ZIP, or clone it:
    ```bash
    git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
    ```
-2. Open `brave://extensions` in Brave, or `chrome://extensions` in Chrome.
-3. Enable **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the extracted folder.
-5. Open `muse.ai`, reload the tab, and keep the extension Active in its popup.
 
-### Install from terminal
+2. Extract the ZIP if needed.
+3. Open `brave://extensions` in Brave, or `chrome://extensions` in Chrome.
+4. Turn on **Developer mode**.
+5. Click **Load unpacked** and select the extracted folder.
+6. Open [muse.ai](https://muse.ai), reload the tab, and open the Muse Pilot popup.
 
-You can download the files from the terminal, but the last step still needs one click in the browser. Chrome and Brave do not allow a fully silent install of an unpacked extension from the terminal alone. That is a browser security rule, not a limit of this project.
+Chrome and Brave do not allow a silent install of an unpacked extension from the terminal alone. The Load unpacked step must be done in the browser.
 
-Windows (PowerShell):
+## Usage
 
-```powershell
-git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
-```
+1. Start with **Observe Only** and check the Activity Log.
+2. Turn on **Auto-Allow** when the observed actions look correct.
+3. Use **Allow only** first. Turn on **+ Send** only when you understand that messages may be sent without a manual click.
+4. Turn on **Auto-Loop** only for a chat with a clear goal and clear stop rules.
+5. Turn on **Tab Guard** only if you accept that inactive finished tabs, and then the oldest inactive tabs above the cap, will be closed.
+6. Turn on **Auto-Login** only for your own accounts. Set the default Google account, per-site rules, and excluded domains in Settings.
+7. Pause Muse Pilot when you do not need autonomous work.
 
-No Git installed? Download the latest release ZIP from the terminal instead:
+## Safety
 
-```powershell
-Invoke-WebRequest -Uri https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip -OutFile muse-ai-auto-allow.zip
-Expand-Archive muse-ai-auto-allow.zip -DestinationPath .
-```
+Auto-approving removes the human check on what Muse can access. Use Muse Pilot only on your own account and your own browser profile.
 
-Linux / macOS:
+- Payment, checkout, purchase, billing, and permanent deletion cards are blocked by the default Safety Guard.
+- OTP, password, passkey, CAPTCHA, identity verification, and account restriction steps still need you.
+- Auto-Loop can spend usage allowance. Set a maximum number of turns.
+- Tab Guard can close inactive tabs above the cap. Pin any tab you must keep.
+- Auto-Login can select a Google account. Check the configured email before enabling it.
+- The extension runs on all URLs so it can detect Muse overlays and login flows outside muse.ai. Review the permissions before installing.
 
-```bash
-git clone https://github.com/MdNazmulHV/muse-ai-auto-allow.git
-```
+## Permissions
 
-Or without Git:
+- `storage`: saves settings, counters, and the Activity Log locally.
+- `scripting`: injects and pulses the content scripts in open tabs.
+- `alarms`: runs update checks and background keepalive checks.
+- `tabs`: finds muse.ai tabs, prevents discarding, and powers Smart Tab Guard.
+- `downloads`: downloads the update ZIP from GitHub.
+- `nativeMessaging`: talks to the optional local updater you install yourself.
+- Host permission `<all_urls>`: detects Muse overlays, approval cards, and Google sign-in flows on pages Muse opens.
 
-```bash
-curl -L -o muse-ai-auto-allow.zip https://github.com/MdNazmulHV/muse-ai-auto-allow/archive/refs/heads/main.zip
-unzip muse-ai-auto-allow.zip
-```
+## Update and Reload
 
-Then open `brave://extensions` or `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and select the `muse-ai-auto-allow` folder.
+Muse Pilot checks `manifest.json` in this repository every 30 minutes, on install, and on startup.
 
-### Update from terminal
+Without the native updater, Update and Reload downloads the ZIP and you extract it over the extension folder manually, then click Reload in `brave://extensions` or `chrome://extensions`.
 
-If you installed from a clone, update it from the terminal and reload the extension:
+For full automatic replacement and reload, run the setup script from the extension folder once:
 
 Windows:
 
 ```bat
-update.bat
+setup-auto-updater.bat
 ```
 
-Linux / macOS:
+Linux or macOS:
 
 ```bash
-./update.sh
+./setup-auto-updater.sh
 ```
 
-Then click Reload on the extension card in `brave://extensions` or `chrome://extensions`.
+The setup script registers a local native messaging host named `com.xirus.muse_auto_allow_updater`. It only replaces files inside the Muse Pilot extension folder with the ZIP downloaded from this repository. Review the script before running it.
 
-## Usage
-
-1. Click the extension icon in your toolbar.
-2. Choose a delay: Fast, Balanced, or Safe.
-3. Leave it Active while you work on muse.ai. When an Allow card appears, it is clicked automatically after your delay.
-4. Click Turn Off in the popup when you do not need it.
-
-## Files
-
-- `manifest.json` - Manifest V3, host permission is all URLs since v1.6.0 (Muse from Meta overlays)
-- `content.js` - Finds and clicks the Allow button
-- `background.js` - Re-injects the content script into open muse.ai tabs
-- `popup.html` / `popup.js` - Mode, delay setting, click count, Activity Log, Safety Guard settings
-- `icons/` - Extension icons (in the release ZIP)
-- `LICENSE` - MIT License
-- `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `PRIVACY.md` - Project policies
-- `CHANGELOG.md` - Version history
-- `.github/` - Issue templates, pull request template, and CI workflow
+If you installed from a Git clone, `update.bat` or `update.sh` can also sync the folder from GitHub. Those scripts use `git reset --hard`, so local changes in that folder will be discarded.
 
 ## Privacy
 
-No data leaves your device. The extension stores only local settings (on/off, delay, click count, last action) with `chrome.storage.local`. There is no analytics, no tracker, and no server. Full policy in [PRIVACY.md](PRIVACY.md).
+No analytics, no tracker, and no developer server. Settings, counters, Activity Log entries, configured login email addresses, site rules, and excluded domains are stored in `chrome.storage.local` on your device.
 
-## Warning
+The only network request made by the extension itself is the GitHub update check and update ZIP download from this repository. Full details are in [PRIVACY.md](PRIVACY.md).
 
-Auto-approving removes the human check on what Muse can access. Use it only on your own account, and turn it off when you do not need it. Since v1.6.0 the script runs on all pages, but clicks are gated to Muse contexts only.
+## Project files
+
+- `manifest.json`: Manifest V3 configuration
+- `content.js`: approval detection, Auto-Loop, Auto-Login, and Safety Guard
+- `shadow-hook.js`: MAIN world hook for Muse shadow DOM controls
+- `background.js`: tab guard, keepalive, badge, and GitHub update logic
+- `popup.html` and `popup.js`: icon-first controls, settings, and Activity Log
+- `setup-auto-updater.bat` and `setup-auto-updater.sh`: optional native updater setup
+- `icons/`: extension icons
+- `CHANGELOG.md`: version history
+- `PRIVACY.md` and `SECURITY.md`: privacy and security policies
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). One fix or one feature per pull request, and test with Load unpacked before opening a PR.
+See [CONTRIBUTING.md](CONTRIBUTING.md). One fix or one feature per pull request, and test with Load unpacked before opening a pull request.
 
 ## Security
 
-See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability, use a GitHub Security Advisory.
+See [SECURITY.md](SECURITY.md). Do not open a public issue for a vulnerability. Use a GitHub Security Advisory.
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **2.0.0** (10 December 2026).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **2.5.0** (14 December 2026).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Unofficial, not affiliated with Meta or Muse.
+MIT. See [LICENSE](LICENSE).
+
+Unofficial project. Not affiliated with Meta or Muse.
 
 ## বাংলায়
 
-আমি মো. নাজমুল হাসান ভূঁইয়া, টাঙ্গাইল থেকে। MBSTU তে BBA Management পড়ছি। AI দিয়ে vibe coding করে মানুষের কাজে লাগে এমন টুল আর ওয়েবসাইট বানাই।
+আমি মো. নাজমুল হাসান ভূঁইয়া, টাঙ্গাইল থেকে। MBSTU তে BBA Management পড়ছি। AI দিয়ে vibe coding করে মানুষের কাজে লাগে এমন টুল আর ওয়েবসাইট বানাই। Muse Pilot বানিয়েছি যাতে Muse autonomous কাজ করার সময় Allow card, idle chat, বেশি tab, আর Google sign-in এর মতো জায়গায় বারবার আটকে না যায়।

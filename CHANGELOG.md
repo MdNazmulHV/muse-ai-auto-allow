@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## [2.5.0] - 2026-12-14
+
+### Added
+- Renamed the extension to Muse Pilot, with new icons and an icon-first popup.
+- One-click toggles for Auto-Allow, Auto-Loop, Smart Tab Guard, and Auto-Login.
+- Allow only and Allow + Send modes, so Send actions can be kept manual.
+- Auto-Loop continue prompt with idle time, maximum turns, custom prompt, goal anchor, and hard stops for OTP, 2FA, passkey, CAPTCHA, usage limits, payment approval, account restriction, and rate limits.
+- Smart Tab Guard with a 15-tab default cap, finished-tab closing, and protection for pinned, active, and muse.ai tabs.
+- Auto-Login for Continue with Google, configured account selection, per-site email rules, excluded login domains, login-tab opening from Muse cards, and resume after sign-in.
+- MAIN world shadow DOM hook for Muse and XIRUS controls, including Take control and Done states.
+- Update and Reload with GitHub version checking, ZIP download, and optional native updater setup scripts for Windows, Linux, and macOS.
+
+### Changed
+- Repository details corrected to MdNazmulHV/muse-ai-auto-allow in the manifest, background worker, popup, README, privacy policy, and security policy.
+- README, privacy policy, and security policy updated for all-URL host permission, tab access, downloads, native messaging, Auto-Loop, Tab Guard, and Auto-Login.
+- Release workflow now packages muse-pilot-v2.5.0.zip and excludes the cover image and local updater files.
+
 ## [2.0.0] - 2026-12-10
 
 ### Added

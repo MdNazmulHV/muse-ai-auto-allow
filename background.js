@@ -1,4 +1,4 @@
-// Muse AI Auto Allow v2.2.0 - Service Worker (1-Click GitHub Self-Update & Reload + Background Waker)
+// Muse Pilot v2.5.0 - Service Worker
 const GITHUB_OWNER = "MdNazmulHV";
 const GITHUB_REPO = "muse-ai-auto-allow";
 const GITHUB_BRANCH = "main";
@@ -35,18 +35,19 @@ async function syncBadge() {
       mode: "auto",
       hasUpdate: false,
       blockedAlert: false,
-      rateLimitPaused: false
+      rateLimitPaused: false,
+      autoContinueStopReason: ""
     });
 
     if (state.rateLimitPaused) {
       chrome.action.setBadgeText({ text: "LIM" });
       chrome.action.setBadgeBackgroundColor({ color: "#dc2626" });
-    } else if (state.blockedAlert) {
+    } else if (state.blockedAlert || state.autoContinueStopReason) {
       chrome.action.setBadgeText({ text: "!" });
       chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
     } else if (state.hasUpdate) {
-      chrome.action.setBadgeText({ text: "NEW" });
-      chrome.action.setBadgeBackgroundColor({ color: "#f59e0b" });
+      chrome.action.setBadgeText({ text: "UPD" });
+      chrome.action.setBadgeBackgroundColor({ color: "#2563eb" });
     } else if (state.mode === "observe") {
       chrome.action.setBadgeText({ text: "OBS" });
       chrome.action.setBadgeBackgroundColor({ color: "#2563eb" });
@@ -69,6 +70,84 @@ async function keepMuseTabsAwake() {
         } catch (_) {}
       }
     }
+    return museTabs.length > 0;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function runSmartTabGuard() {
+  try {
+    const cfg = await chrome.storage.local.get({
+      mode: "auto",
+      tabGuardEnabled: true,
+      maxTabsGuard: 15,
+      closedTabsCount: 0
+    });
+
+    if (cfg.mode !== "auto" || cfg.tabGuardEnabled === false) return;
+
+    const allTabs = await chrome.tabs.query({});
+    if (!Array.isArray(allTabs) || allTabs.length === 0) return;
+
+    const maxTabs = Math.max(3, Number(cfg.maxTabsGuard) || 15);
+    const tabsToClose = new Set();
+
+    // 1. Check non-active, non-pinned, non-Muse tabs for "Task Finished" / finished state
+    for (const tab of allTabs) {
+      if (!tab.id || tab.active || tab.pinned || isMuseUrl(tab.url) || !isWebUrl(tab.url)) {
+        continue;
+      }
+
+      const title = String(tab.title || "").toLowerCase();
+      if (
+        title.includes("task finished") ||
+        title.includes("tasks finished") ||
+        title.includes("finished - muse") ||
+        title.startsWith("done - ")
+      ) {
+        tabsToClose.add(tab.id);
+        continue;
+      }
+
+      if (!tab.discarded) {
+        try {
+          const results = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: () => {
+              const txt = ((document.body && document.body.innerText) || "").toLowerCase();
+              return (
+                txt.includes("task finished") ||
+                txt.includes("tasks finished") ||
+                txt.includes("all tasks finished")
+              );
+            }
+          });
+          if (results && results[0] && results[0].result === true) {
+            tabsToClose.add(tab.id);
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 2. Enforce max 15 open tabs cap by closing oldest inactive non-Muse/non-pinned tabs
+    if (allTabs.length - tabsToClose.size > maxTabs) {
+      const needed = allTabs.length - tabsToClose.size - maxTabs;
+      const candidates = allTabs.filter(
+        (t) => t.id && !t.active && !t.pinned && !tabsToClose.has(t.id) && !isMuseUrl(t.url)
+      );
+      for (let i = 0; i < Math.min(needed, candidates.length); i++) {
+        tabsToClose.add(candidates[i].id);
+      }
+    }
+
+    if (tabsToClose.size > 0) {
+      const ids = Array.from(tabsToClose);
+      await chrome.tabs.remove(ids);
+      await chrome.storage.local.set({
+        closedTabsCount: (cfg.closedTabsCount || 0) + ids.length
+      });
+    }
   } catch (_) {}
 }
 
@@ -82,6 +161,13 @@ async function injectIntoOpenTabs() {
           await chrome.tabs.update(tab.id, { autoDiscardable: false });
         } catch (_) {}
       }
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id, allFrames: true },
+          world: "MAIN",
+          files: ["shadow-hook.js"]
+        });
+      } catch (_) {}
       try {
         await chrome.scripting.executeScript({
           target: { tabId: tab.id, allFrames: true },
@@ -100,7 +186,6 @@ async function pulseBackgroundTabs() {
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
       if (!tab.id || tab.discarded || !isWebUrl(tab.url)) continue;
-      if (!isMuseUrl(tab.url) && tab.active) continue;
 
       try {
         await chrome.scripting.executeScript({
@@ -161,7 +246,7 @@ function downloadGitHubZip() {
     chrome.downloads.download(
       {
         url,
-        filename: "muse-ai-auto-allow-update.zip",
+        filename: "muse-pilot-update.zip",
         conflictAction: "overwrite",
         saveAs: false
       },
@@ -290,8 +375,66 @@ async function downloadAndSelfUpdate() {
   };
 }
 
+async function updateTabLoginState(tabId, patch) {
+  if (!tabId) return;
+  const { tabLoginFlows = {} } = await chrome.storage.local.get({ tabLoginFlows: {} });
+  const now = Date.now();
+
+  const cleaned = {};
+  for (const [k, v] of Object.entries(tabLoginFlows)) {
+    if (v && v.expiresAt && v.expiresAt > now) {
+      cleaned[k] = v;
+    }
+  }
+
+  if (patch === null) {
+    delete cleaned[String(tabId)];
+  } else {
+    cleaned[String(tabId)] = {
+      ...(cleaned[String(tabId)] || {}),
+      ...patch,
+      updatedAt: now,
+      expiresAt: now + 6 * 60 * 1000
+    };
+  }
+
+  await chrome.storage.local.set({ tabLoginFlows: cleaned });
+}
+
+chrome.tabs.onCreated.addListener(async (tab) => {
+  runSmartTabGuard().catch(() => {});
+  try {
+    if (!tab || !tab.id || !tab.openerTabId) return;
+    const opener = await chrome.tabs.get(tab.openerTabId);
+    if (opener && isMuseUrl(opener.url)) {
+      let targetHost = "";
+      try {
+        const candidateUrl = tab.pendingUrl || tab.url || "";
+        if (isWebUrl(candidateUrl)) {
+          targetHost = new URL(candidateUrl).hostname.toLowerCase();
+        }
+      } catch (_) {}
+      await updateTabLoginState(tab.id, {
+        stage: "opened_from_muse",
+        targetHost
+      });
+    }
+  } catch (_) {}
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  updateTabLoginState(tabId, null).catch(() => {});
+});
+
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes.mode || changes.hasUpdate || changes.blockedAlert || changes.rateLimitPaused)) {
+  if (
+    area === "local" &&
+    (changes.mode ||
+      changes.hasUpdate ||
+      changes.blockedAlert ||
+      changes.rateLimitPaused ||
+      changes.autoContinueStopReason)
+  ) {
     syncBadge();
   }
 });
@@ -300,14 +443,16 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (tab && isMuseUrl(tab.url) && tab.autoDiscardable !== false) {
     chrome.tabs.update(tabId, { autoDiscardable: false }).catch(() => {});
   }
-  if (changeInfo.status === "complete" && tab && isMuseUrl(tab.url)) {
+  if (changeInfo.status === "complete" && tab && isWebUrl(tab.url)) {
     pulseBackgroundTabs();
+    runSmartTabGuard().catch(() => {});
   }
 });
 
 chrome.tabs.onActivated.addListener(() => {
   keepMuseTabsAwake();
   pulseBackgroundTabs();
+  runSmartTabGuard().catch(() => {});
 });
 
 chrome.windows.onFocusChanged.addListener(() => {
@@ -318,19 +463,21 @@ chrome.windows.onFocusChanged.addListener(() => {
 chrome.runtime.onInstalled.addListener(() => {
   keepMuseTabsAwake();
   injectIntoOpenTabs();
+  runSmartTabGuard();
   checkGitHubUpdate();
   syncBadge();
   chrome.alarms.create("github-update-check", { periodInMinutes: 30 });
-  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.5 });
+  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.25 });
 });
 
 chrome.runtime.onStartup.addListener(() => {
   keepMuseTabsAwake();
   injectIntoOpenTabs();
+  runSmartTabGuard();
   checkGitHubUpdate();
   syncBadge();
   chrome.alarms.create("github-update-check", { periodInMinutes: 30 });
-  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.5 });
+  chrome.alarms.create("background-tab-keepalive", { periodInMinutes: 0.25 });
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -339,11 +486,52 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   } else if (alarm.name === "background-tab-keepalive") {
     keepMuseTabsAwake();
     pulseBackgroundTabs();
+    runSmartTabGuard();
   }
 });
 
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg) return;
+  if (msg.type === "GET_MUSE_CONTEXT") {
+    const tabId = sender?.tab?.id;
+    Promise.all([
+      keepMuseTabsAwake(),
+      chrome.tabs.query({}),
+      chrome.storage.local.get({ tabLoginFlows: {}, lastOpenTabClickAt: 0 })
+    ]).then(([hasMuseTab, allTabs, data]) => {
+      const entry = tabId ? data.tabLoginFlows[String(tabId)] || null : null;
+      const validEntry = entry && (!entry.expiresAt || entry.expiresAt > Date.now()) ? entry : null;
+      sendResponse({
+        tabId: tabId || null,
+        hasMuseTab,
+        totalOpenTabs: Array.isArray(allTabs) ? allTabs.length : 0,
+        flowState: validEntry,
+        recentOpenTabClick: Date.now() - (data.lastOpenTabClickAt || 0) < 60000
+      });
+    });
+    return true;
+  }
+  if (msg.type === "SET_TAB_LOGIN_STATE") {
+    const tabId = sender?.tab?.id;
+    updateTabLoginState(tabId, msg.patch).then(() => sendResponse({ ok: true }));
+    return true;
+  }
+  if (msg.type === "GET_ACTIVE_TAB_HOST") {
+    chrome.tabs.query({ active: true, currentWindow: true }).then((tabs) => {
+      const tab = tabs && tabs[0];
+      if (!tab || !isWebUrl(tab.url)) {
+        sendResponse({ ok: false, host: "" });
+        return;
+      }
+      try {
+        const host = new URL(tab.url).hostname.toLowerCase();
+        sendResponse({ ok: true, host });
+      } catch (_) {
+        sendResponse({ ok: false, host: "" });
+      }
+    });
+    return true;
+  }
   if (msg.type === "CHECK_GITHUB_UPDATE") {
     checkGitHubUpdate().then(sendResponse);
     return true;
@@ -357,10 +545,16 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     return false;
   }
   if (msg.type === "CLEAR_ALERTS") {
-    chrome.storage.local.set({ blockedAlert: false, rateLimitPaused: false }).then(() => {
-      syncBadge();
-      sendResponse({ ok: true });
-    });
+    chrome.storage.local
+      .set({
+        blockedAlert: false,
+        rateLimitPaused: false,
+        autoContinueStopReason: ""
+      })
+      .then(() => {
+        syncBadge();
+        sendResponse({ ok: true });
+      });
     return true;
   }
 });

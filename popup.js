@@ -13,64 +13,161 @@ const DEFAULT_DENY_KEYWORDS = [
   "drop table"
 ];
 
-const badgeEl = document.getElementById("badge");
-const modeBtns = document.querySelectorAll(".mode-btn");
-const tabBtns = document.querySelectorAll(".tab-btn");
-const tabPanels = document.querySelectorAll(".tab-panel");
+const DEFAULT_AUTO_CONTINUE_PROMPT =
+  "Continue autonomously. First check the current state and do not repeat completed work. Make small decisions yourself instead of asking. If one item is blocked, skip it, record the exact blocker, and continue with the next item. If all assigned work is complete, find the next most relevant safe work inside the same goal and do it. Stop only for payment, password, OTP, CAPTCHA, account restriction, irreversible deletion, or sending outside the approved scope. Report only verified progress, blockers, and the next task.";
 
-const alertBanner = document.getElementById("alertBanner");
-const alertText = document.getElementById("alertText");
-const dismissAlertBtn = document.getElementById("dismissAlert");
+const localVersion = chrome.runtime.getManifest().version;
 
-const updateBanner = document.getElementById("updateBanner");
-const updateTitle = document.getElementById("updateTitle");
-const bannerSelfUpdateBtn = document.getElementById("bannerSelfUpdateBtn");
+const statusPill = document.getElementById("statusPill");
+const statusText = document.getElementById("statusText");
+const subStatus = document.getElementById("subStatus");
 
-const clicksEl = document.getElementById("clicks");
-const blockedCountEl = document.getElementById("blockedCount");
-const observedCountEl = document.getElementById("observedCount");
+const alertBar = document.getElementById("alertBar");
+const alertMsg = document.getElementById("alertMsg");
+const dismissAlertBtn = document.getElementById("dismissAlertBtn");
 
-const delaySelect = document.getElementById("delay");
-const blueButtonsToggle = document.getElementById("blueButtonsToggle");
-const safetyToggle = document.getElementById("safetyToggle");
-const reviewToggle = document.getElementById("reviewToggle");
-const allSitesCheckbox = document.getElementById("allSites");
+const tileAutoAllow = document.getElementById("tileAutoAllow");
+const badgeAutoAllow = document.getElementById("badgeAutoAllow");
+const pillAllowOnly = document.getElementById("pillAllowOnly");
+const pillIncludeSend = document.getElementById("pillIncludeSend");
 
-const ghStatus = document.getElementById("ghStatus");
-const checkUpdateBtn = document.getElementById("checkUpdate");
-const selfUpdateBtn = document.getElementById("selfUpdateBtn");
-const updateNote = document.getElementById("updateNote");
-const updateNoteText = document.getElementById("updateNoteText");
-const reloadNowBtn = document.getElementById("reloadNowBtn");
-const copyExtIdBtn = document.getElementById("copyExtIdBtn");
-const resetStatsBtn = document.getElementById("resetStats");
+const tileAutoLoop = document.getElementById("tileAutoLoop");
+const badgeAutoLoop = document.getElementById("badgeAutoLoop");
 
-const logListEl = document.getElementById("logList");
-const clearLogBtn = document.getElementById("clearLog");
+const tileTabGuard = document.getElementById("tileTabGuard");
+const badgeTabGuard = document.getElementById("badgeTabGuard");
 
-const denyInput = document.getElementById("denyInput");
-const presetBtns = document.querySelectorAll(".preset-btn");
-const resetDenyBtn = document.getElementById("resetDeny");
-const saveDenyBtn = document.getElementById("saveDeny");
+const tileAutoLogin = document.getElementById("tileAutoLogin");
+const badgeAutoLogin = document.getElementById("badgeAutoLogin");
 
-const localManifestVersion = chrome.runtime.getManifest().version;
-let denyEditorDirty = false;
-let updatingInProgress = false;
+const statApproved = document.getElementById("statApproved");
+const statClosedTabs = document.getElementById("statClosedTabs");
+const statBlocked = document.getElementById("statBlocked");
 
-function timeAgo(ts) {
-  if (!ts) return "";
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-  if (diffSec < 10) return "Just now";
-  if (diffSec < 60) return `${diffSec}s ago`;
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  return `${Math.floor(diffHr / 24)}d ago`;
+const navMainBtn = document.getElementById("navMainBtn");
+const navLogsBtn = document.getElementById("navLogsBtn");
+const navRulesBtn = document.getElementById("navRulesBtn");
+const navSettingsBtn = document.getElementById("navSettingsBtn");
+
+const viewMain = document.getElementById("view-main");
+const viewLogs = document.getElementById("view-logs");
+const viewRules = document.getElementById("view-rules");
+const viewSettings = document.getElementById("view-settings");
+
+const updateReloadBtn = document.getElementById("updateReloadBtn");
+const updateReloadLabel = document.getElementById("updateReloadLabel");
+const updatePanel = document.getElementById("updatePanel");
+const updatePanelText = document.getElementById("updatePanelText");
+const reloadExtBtn = document.getElementById("reloadExtBtn");
+const copyIdBtn = document.getElementById("copyIdBtn");
+
+const pauseBtn = document.getElementById("pauseBtn");
+const pauseBtnText = document.getElementById("pauseBtnText");
+
+const logList = document.getElementById("logList");
+const clearLogBtn = document.getElementById("clearLogBtn");
+const resetStatsBtn = document.getElementById("resetStatsBtn");
+const backFromLogsBtn = document.getElementById("backFromLogsBtn");
+
+const denyTextarea = document.getElementById("denyTextarea");
+const resetDenyBtn = document.getElementById("resetDenyBtn");
+const saveDenyBtn = document.getElementById("saveDenyBtn");
+const backFromRulesBtn = document.getElementById("backFromRulesBtn");
+
+const activeSiteBar = document.getElementById("activeSiteBar");
+const activeSiteLabel = document.getElementById("activeSiteLabel");
+const toggleExcludeSiteBtn = document.getElementById("toggleExcludeSiteBtn");
+
+const modeSelect = document.getElementById("modeSelect");
+const delaySelect = document.getElementById("delaySelect");
+const maxTabsSelect = document.getElementById("maxTabsSelect");
+const loopIdleSelect = document.getElementById("loopIdleSelect");
+const loopMaxSelect = document.getElementById("loopMaxSelect");
+const loginEmailInput = document.getElementById("loginEmailInput");
+const ruleDomainInput = document.getElementById("ruleDomainInput");
+const ruleEmailInput = document.getElementById("ruleEmailInput");
+const addRuleBtn = document.getElementById("addRuleBtn");
+const siteRulesTextarea = document.getElementById("siteRulesTextarea");
+const excludeInput = document.getElementById("excludeInput");
+const addExcludeBtn = document.getElementById("addExcludeBtn");
+const excludedTextarea = document.getElementById("excludedTextarea");
+const loopPromptTextarea = document.getElementById("loopPromptTextarea");
+const checkUpdateBtn = document.getElementById("checkUpdateBtn");
+const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+const backFromSettingsBtn = document.getElementById("backFromSettingsBtn");
+
+let dirtySettings = false;
+let dirtyRules = false;
+let updating = false;
+let activeHost = "";
+let excludedDomains = [];
+
+function normalizeDomain(raw) {
+  return String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//i, "")
+    .replace(/^\*\./, "")
+    .replace(/[\/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .trim();
 }
 
-function escapeHtml(str) {
-  return String(str || "")
+function matchesDomain(host, pat) {
+  const h = normalizeDomain(host);
+  const p = normalizeDomain(pat);
+  if (!h || !p) return false;
+  return h === p || h.endsWith(`.${p}`);
+}
+
+function parseExcluded(raw) {
+  const seen = new Set();
+  const out = [];
+  for (const part of String(raw || "").split(/\r?\n|,/)) {
+    const clean = normalizeDomain(part);
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  }
+  return out;
+}
+
+function showView(name) {
+  viewMain.classList.toggle("active", name === "main");
+  viewLogs.classList.toggle("active", name === "logs");
+  viewRules.classList.toggle("active", name === "rules");
+  viewSettings.classList.toggle("active", name === "settings");
+
+  navMainBtn.classList.toggle("active", name === "main");
+  navLogsBtn.classList.toggle("active", name === "logs");
+  navRulesBtn.classList.toggle("active", name === "rules");
+  navSettingsBtn.classList.toggle("active", name === "settings");
+}
+
+function refreshSiteExcludeBar() {
+  if (!activeHost || activeHost === "accounts.google.com" || /(^|\.)muse\.ai$/i.test(activeHost)) {
+    activeSiteBar.classList.remove("show");
+    return;
+  }
+  activeSiteBar.classList.add("show");
+  activeSiteLabel.textContent = activeHost;
+  const isEx = excludedDomains.some((d) => matchesDomain(activeHost, d));
+  toggleExcludeSiteBtn.textContent = isEx ? "Allow" : "Exclude";
+}
+
+function formatTime(ts) {
+  if (!ts) return "";
+  const s = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (s < 10) return "Just now";
+  if (s < 60) return `${s}s ago`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ago`;
+  return `${Math.floor(m / 60)}h ago`;
+}
+
+function esc(v) {
+  return String(v || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -79,119 +176,154 @@ function escapeHtml(str) {
 
 function renderLogs(logs) {
   if (!Array.isArray(logs) || logs.length === 0) {
-    logListEl.innerHTML = `<div class="empty-state">No approval events recorded yet.</div>`;
+    logList.innerHTML = `<div class="empty">No events yet.</div>`;
     return;
   }
-
-  logListEl.innerHTML = logs
-    .map((item) => {
-      const status = item.status || "approved";
-      const badgeLabel =
-        status === "blocked" ? "Blocked" : status === "observed" ? "Observed" : "Approved";
-      const reasonLine = item.reason ? ` · ${escapeHtml(item.reason)}` : "";
-      return `
-        <div class="log-item">
-          <div class="log-top">
-            <span class="pill ${escapeHtml(status)}">${badgeLabel}</span>
-            <span class="log-time">${timeAgo(item.ts)}</span>
-          </div>
-          <div class="log-summary" title="${escapeHtml(item.summary)}">${escapeHtml(item.summary || "Muse action")}</div>
-          <div class="log-meta">Button: "${escapeHtml(item.label || "allow")}"${reasonLine}</div>
+  logList.innerHTML = logs
+    .map(
+      (item) => `
+      <div class="log-card">
+        <div class="log-top">
+          <span>${esc(item.status || "approved")}</span>
+          <span>${formatTime(item.ts)}</span>
         </div>
-      `;
-    })
+        <div class="log-main">${esc(item.summary || item.label || "Muse action")}</div>
+      </div>`
+    )
     .join("");
 }
 
 function render(state) {
   const mode = typeof state.mode === "string" ? state.mode : state.enabled === false ? "paused" : "auto";
-  const delayMs = typeof state.delayMs === "number" ? state.delayMs : 1500;
+  const allowOn = state.autoAllowEnabled !== false;
+  const sendOn = state.includeSendActions !== false;
+  const loopOn = state.autoContinueEnabled === true;
+  const tabGuardOn = state.tabGuardEnabled !== false;
+  const maxTabs = Math.max(3, Number(state.maxTabsGuard) || 15);
+  const loginOn = state.autoGoogleLogin !== false;
 
-  modeBtns.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.mode === mode);
-  });
-
-  badgeEl.className = "badge";
-  if (mode === "observe") {
-    badgeEl.textContent = "Observe Only";
-    badgeEl.classList.add("observe");
-  } else if (mode === "paused") {
-    badgeEl.textContent = "Paused";
-    badgeEl.classList.add("paused");
+  statusPill.className = "status-pill";
+  if (mode === "paused") {
+    statusPill.classList.add("paused");
+    statusText.textContent = "Paused";
+    subStatus.textContent = `v${localVersion} · Stopped`;
+    pauseBtn.classList.add("resume");
+    pauseBtnText.textContent = "Resume";
+  } else if (mode === "observe") {
+    statusPill.classList.add("observe");
+    statusText.textContent = "Observe";
+    subStatus.textContent = `v${localVersion} · Dry run`;
+    pauseBtn.classList.remove("resume");
+    pauseBtnText.textContent = "Pause";
   } else {
-    badgeEl.textContent = "Auto Approve";
+    statusText.textContent = "Active";
+    subStatus.textContent = `v${localVersion} · Connected`;
+    pauseBtn.classList.remove("resume");
+    pauseBtnText.textContent = "Pause";
   }
 
-  if (state.rateLimitPaused) {
-    alertBanner.classList.add("show");
-    alertText.textContent = "Auto-paused: 25+ clicks/min loop guard triggered.";
-  } else if (state.blockedAlert) {
-    alertBanner.classList.add("show");
-    alertText.textContent = "Safety Guard blocked a sensitive prompt (see Activity Log).";
+  if (state.rateLimitPaused || state.autoContinueStopReason || state.blockedAlert) {
+    alertBar.classList.add("show");
+    alertMsg.textContent =
+      state.autoContinueStopReason ||
+      (state.rateLimitPaused ? "Rate guard paused." : "Blocked by safety rule.");
   } else {
-    alertBanner.classList.remove("show");
+    alertBar.classList.remove("show");
   }
 
-  clicksEl.textContent = String(state.clicks || 0);
-  if (blockedCountEl) blockedCountEl.textContent = String(state.blockedCount || 0);
-  observedCountEl.textContent = String(state.observedCount || 0);
+  // Tiles
+  tileAutoAllow.classList.toggle("active", allowOn);
+  tileAutoAllow.setAttribute("aria-pressed", String(allowOn));
+  badgeAutoAllow.textContent = allowOn ? "ON" : "OFF";
 
-  delaySelect.value = String(delayMs);
-  blueButtonsToggle.checked = state.blueButtonsMode !== false;
-  safetyToggle.checked = state.safetyGuardEnabled !== false;
-  reviewToggle.checked = state.autoReviewBanners !== false;
-  allSitesCheckbox.checked = state.allSitesMode !== false;
+  pillAllowOnly.classList.toggle("selected", !sendOn);
+  pillIncludeSend.classList.toggle("selected", sendOn);
 
-  if (!denyEditorDirty) {
-    const list = Array.isArray(state.denyKeywords) ? state.denyKeywords : DEFAULT_DENY_KEYWORDS;
-    denyInput.value = list.join("\n");
-  }
+  tileAutoLoop.classList.toggle("active", loopOn);
+  tileAutoLoop.setAttribute("aria-pressed", String(loopOn));
+  badgeAutoLoop.textContent = loopOn ? "ON" : "OFF";
 
+  tileTabGuard.classList.toggle("active", tabGuardOn);
+  tileTabGuard.setAttribute("aria-pressed", String(tabGuardOn));
+  badgeTabGuard.textContent = tabGuardOn ? `MAX ${maxTabs}` : "OFF";
+
+  tileAutoLogin.classList.toggle("active", loginOn);
+  tileAutoLogin.setAttribute("aria-pressed", String(loginOn));
+  badgeAutoLogin.textContent = loginOn ? "ON" : "OFF";
+
+  // Metrics
+  statApproved.textContent = String(state.clicks || 0);
+  statClosedTabs.textContent = String(state.closedTabsCount || 0);
+  statBlocked.textContent = String(state.blockedCount || 0);
+
+  // Update button next to GitHub when update available
   if (state.hasUpdate && state.remoteVersion) {
-    updateBanner.classList.add("show");
-    updateTitle.textContent = `Update v${state.remoteVersion} available!`;
-    ghStatus.textContent = `v${localManifestVersion} → v${state.remoteVersion} ready`;
+    updateReloadBtn.classList.add("show");
+    updateReloadLabel.textContent = `Update v${state.remoteVersion}`;
   } else {
-    updateBanner.classList.remove("show");
-    if (state.updateCheckError) {
-      ghStatus.textContent = `v${localManifestVersion} · Offline`;
-    } else if (state.remoteVersion) {
-      ghStatus.textContent = `v${localManifestVersion} · Up to date`;
-    } else {
-      ghStatus.textContent = `v${localManifestVersion} · GitHub connected`;
+    updateReloadBtn.classList.remove("show");
+  }
+
+  if (state.updateStatus === "manual_extract_needed" || state.updateStatus === "error") {
+    updatePanel.classList.add("show");
+    if (state.updateError) {
+      updatePanelText.textContent = `${state.updateError}, extract ZIP or click Reload:`;
     }
   }
 
-  if (state.updateStatus === "manual_extract_needed") {
-    updateNote.classList.add("show");
-  } else if (state.updateStatus === "error" && state.updateError) {
-    updateNote.classList.add("show");
-    updateNoteText.textContent = `Update error: ${state.updateError}`;
+  excludedDomains = Array.isArray(state.excludedLoginSites)
+    ? state.excludedLoginSites.map(normalizeDomain).filter(Boolean)
+    : [];
+  refreshSiteExcludeBar();
+
+  if (!dirtySettings) {
+    modeSelect.value = mode;
+    delaySelect.value = String(state.delayMs || 1500);
+    maxTabsSelect.value = String(maxTabs);
+    loopIdleSelect.value = String(state.autoContinueIdleSec || 25);
+    loopMaxSelect.value = String(state.autoContinueMaxTurns || 5);
+    loginEmailInput.value = state.loginEmail || "";
+    siteRulesTextarea.value = state.siteEmailRules || "";
+    excludedTextarea.value = excludedDomains.join("\n");
+    loopPromptTextarea.value = state.autoContinuePrompt || DEFAULT_AUTO_CONTINUE_PROMPT;
+  }
+
+  if (!dirtyRules) {
+    const list = Array.isArray(state.denyKeywords) ? state.denyKeywords : DEFAULT_DENY_KEYWORDS;
+    denyTextarea.value = list.join("\n");
   }
 
   renderLogs(state.activityLog);
 }
 
-function loadState() {
+function load() {
   chrome.storage.local.get(
     {
       mode: "auto",
       enabled: true,
+      autoAllowEnabled: true,
+      includeSendActions: true,
+      autoContinueEnabled: false,
+      tabGuardEnabled: true,
+      maxTabsGuard: 15,
+      autoGoogleLogin: true,
       clicks: 0,
+      closedTabsCount: 0,
       blockedCount: 0,
-      observedCount: 0,
       delayMs: 1500,
-      blueButtonsMode: true,
-      safetyGuardEnabled: true,
-      autoReviewBanners: true,
-      allSitesMode: true,
+      autoContinueIdleSec: 25,
+      autoContinueMaxTurns: 5,
+      autoContinuePrompt: DEFAULT_AUTO_CONTINUE_PROMPT,
+      autoContinueStopReason: "",
+      loginEmail: "",
+      siteEmailRules: "",
+      excludedLoginSites: [],
       denyKeywords: DEFAULT_DENY_KEYWORDS,
       activityLog: [],
       blockedAlert: false,
       rateLimitPaused: false,
       hasUpdate: false,
       remoteVersion: "",
-      updateCheckError: "",
       updateStatus: "",
       updateError: ""
     },
@@ -199,155 +331,209 @@ function loadState() {
   );
 }
 
-function triggerSelfUpdate() {
-  if (updatingInProgress) return;
-  updatingInProgress = true;
-  selfUpdateBtn.disabled = true;
-  bannerSelfUpdateBtn.disabled = true;
-  selfUpdateBtn.textContent = "Downloading...";
-  bannerSelfUpdateBtn.textContent = "Downloading...";
-  ghStatus.textContent = "Downloading ZIP from GitHub...";
-
-  chrome.runtime.sendMessage({ type: "DOWNLOAD_AND_SELF_UPDATE" }, (res) => {
-    updatingInProgress = false;
-    selfUpdateBtn.disabled = false;
-    bannerSelfUpdateBtn.disabled = false;
-    selfUpdateBtn.textContent = "Update & Reload";
-    bannerSelfUpdateBtn.textContent = "Update & Reload";
-
-    if (res && res.ok) {
-      ghStatus.textContent = "Updated! Reloading extension...";
-    } else {
-      updateNote.classList.add("show");
-      if (res && res.stage === "extract") {
-        ghStatus.textContent = "ZIP downloaded! Extract & click Reload";
-      } else {
-        ghStatus.textContent = "Download failed — check connection";
-      }
-    }
-    loadState();
+// Tile interactions
+tileAutoAllow.addEventListener("click", (e) => {
+  if (e.target.closest(".sub-pill")) return;
+  chrome.storage.local.get({ autoAllowEnabled: true }, (r) => {
+    chrome.storage.local.set({ autoAllowEnabled: !(r.autoAllowEnabled !== false) }, load);
   });
-}
+});
 
-modeBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const nextMode = btn.dataset.mode;
+pillAllowOnly.addEventListener("click", (e) => {
+  e.stopPropagation();
+  chrome.storage.local.set({ autoAllowEnabled: true, includeSendActions: false }, load);
+});
+
+pillIncludeSend.addEventListener("click", (e) => {
+  e.stopPropagation();
+  chrome.storage.local.set({ autoAllowEnabled: true, includeSendActions: true }, load);
+});
+
+tileAutoLoop.addEventListener("click", () => {
+  chrome.storage.local.get({ autoContinueEnabled: false }, (r) => {
+    const next = !r.autoContinueEnabled;
     chrome.storage.local.set(
       {
-        mode: nextMode,
-        enabled: nextMode !== "paused",
-        rateLimitPaused: false
+        autoContinueEnabled: next,
+        autoContinueStopReason: "",
+        autoContinueCount: next ? 0 : undefined
       },
-      loadState
+      load
     );
   });
 });
 
-tabBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const target = btn.dataset.tab;
-    tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
-    tabPanels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+tileTabGuard.addEventListener("click", () => {
+  chrome.storage.local.get({ tabGuardEnabled: true }, (r) => {
+    chrome.storage.local.set({ tabGuardEnabled: !(r.tabGuardEnabled !== false) }, load);
+  });
+});
+
+tileAutoLogin.addEventListener("click", () => {
+  chrome.storage.local.get({ autoGoogleLogin: true }, (r) => {
+    chrome.storage.local.set({ autoGoogleLogin: !(r.autoGoogleLogin !== false) }, load);
+  });
+});
+
+pauseBtn.addEventListener("click", () => {
+  chrome.storage.local.get({ mode: "auto" }, (r) => {
+    const next = r.mode === "paused" ? "auto" : "paused";
+    chrome.storage.local.set({ mode: next, enabled: next !== "paused", rateLimitPaused: false }, load);
   });
 });
 
 dismissAlertBtn.addEventListener("click", () => {
-  chrome.runtime.sendMessage({ type: "CLEAR_ALERTS" }, loadState);
+  chrome.runtime.sendMessage({ type: "CLEAR_ALERTS" }, load);
 });
 
-delaySelect.addEventListener("change", () => {
-  chrome.storage.local.set({ delayMs: Number(delaySelect.value) || 1500 }, loadState);
-});
+// Navigation
+navMainBtn.addEventListener("click", () => showView("main"));
+navLogsBtn.addEventListener("click", () => showView("logs"));
+navRulesBtn.addEventListener("click", () => showView("rules"));
+navSettingsBtn.addEventListener("click", () => showView("settings"));
+backFromLogsBtn.addEventListener("click", () => showView("main"));
+backFromRulesBtn.addEventListener("click", () => showView("main"));
+backFromSettingsBtn.addEventListener("click", () => showView("main"));
 
-blueButtonsToggle.addEventListener("change", () => {
-  chrome.storage.local.set({ blueButtonsMode: blueButtonsToggle.checked }, loadState);
-});
+// Update & Reload
+updateReloadBtn.addEventListener("click", () => {
+  if (updating) return;
+  updating = true;
+  updateReloadBtn.disabled = true;
+  updateReloadLabel.textContent = "Updating...";
 
-safetyToggle.addEventListener("change", () => {
-  chrome.storage.local.set({ safetyGuardEnabled: safetyToggle.checked }, loadState);
-});
-
-reviewToggle.addEventListener("change", () => {
-  chrome.storage.local.set({ autoReviewBanners: reviewToggle.checked }, loadState);
-});
-
-allSitesCheckbox.addEventListener("change", () => {
-  chrome.storage.local.set({ allSitesMode: allSitesCheckbox.checked }, loadState);
-});
-
-resetStatsBtn.addEventListener("click", () => {
-  chrome.storage.local.set({ clicks: 0, blockedCount: 0, observedCount: 0 }, loadState);
-});
-
-clearLogBtn.addEventListener("click", () => {
-  chrome.storage.local.set({ activityLog: [], blockedAlert: false }, loadState);
-});
-
-denyInput.addEventListener("input", () => {
-  denyEditorDirty = true;
-});
-
-presetBtns.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const kw = btn.dataset.kw;
-    const lines = denyInput.value
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (!lines.some((l) => l.toLowerCase() === kw.toLowerCase())) {
-      lines.push(kw);
-      denyInput.value = lines.join("\n");
-      denyEditorDirty = true;
+  chrome.runtime.sendMessage({ type: "DOWNLOAD_AND_SELF_UPDATE" }, (res) => {
+    updating = false;
+    updateReloadBtn.disabled = false;
+    if (!(res && res.ok)) {
+      updatePanel.classList.add("show");
     }
+    load();
   });
 });
 
-saveDenyBtn.addEventListener("click", () => {
-  const list = denyInput.value
-    .split(/\r?\n/)
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  denyEditorDirty = false;
-  saveDenyBtn.textContent = "Saved!";
-  chrome.storage.local.set({ denyKeywords: list }, () => {
-    setTimeout(() => {
-      saveDenyBtn.textContent = "Save Rules";
-    }, 900);
-    loadState();
-  });
-});
-
-resetDenyBtn.addEventListener("click", () => {
-  denyEditorDirty = false;
-  chrome.storage.local.set({ denyKeywords: DEFAULT_DENY_KEYWORDS }, loadState);
-});
-
-checkUpdateBtn.addEventListener("click", () => {
-  checkUpdateBtn.disabled = true;
-  checkUpdateBtn.textContent = "...";
-  chrome.runtime.sendMessage({ type: "CHECK_GITHUB_UPDATE" }, () => {
-    checkUpdateBtn.disabled = false;
-    checkUpdateBtn.textContent = "Check";
-    loadState();
-  });
-});
-
-selfUpdateBtn.addEventListener("click", triggerSelfUpdate);
-bannerSelfUpdateBtn.addEventListener("click", triggerSelfUpdate);
-
-reloadNowBtn.addEventListener("click", () => {
+reloadExtBtn.addEventListener("click", () => {
   chrome.runtime.sendMessage({ type: "RELOAD_EXTENSION_NOW" });
 });
 
-copyExtIdBtn.addEventListener("click", async () => {
+copyIdBtn.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(chrome.runtime.id);
-    copyExtIdBtn.textContent = "Copied ID!";
+    copyIdBtn.textContent = "Copied";
     setTimeout(() => {
-      copyExtIdBtn.textContent = "Copy Extension ID";
-    }, 1200);
+      copyIdBtn.textContent = "Copy ID";
+    }, 1000);
   } catch (_) {}
 });
 
-chrome.storage.onChanged.addListener(loadState);
-loadState();
+// Logs & Rules & Settings
+clearLogBtn.addEventListener("click", () => {
+  chrome.storage.local.set({ activityLog: [], blockedAlert: false }, load);
+});
+
+resetStatsBtn.addEventListener("click", () => {
+  chrome.storage.local.set({ clicks: 0, closedTabsCount: 0, blockedCount: 0 }, load);
+});
+
+denyTextarea.addEventListener("input", () => {
+  dirtyRules = true;
+});
+
+saveDenyBtn.addEventListener("click", () => {
+  const list = denyTextarea.value
+    .split(/\r?\n/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  dirtyRules = false;
+  chrome.storage.local.set({ denyKeywords: list }, load);
+});
+
+resetDenyBtn.addEventListener("click", () => {
+  dirtyRules = false;
+  chrome.storage.local.set({ denyKeywords: DEFAULT_DENY_KEYWORDS }, load);
+});
+
+[loginEmailInput, siteRulesTextarea, excludedTextarea, loopPromptTextarea].forEach((el) => {
+  el.addEventListener("input", () => {
+    dirtySettings = true;
+  });
+});
+
+addRuleBtn.addEventListener("click", () => {
+  const d = normalizeDomain(ruleDomainInput.value);
+  const em = ruleEmailInput.value.trim();
+  if (!d || !em) return;
+  const lines = siteRulesTextarea.value
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter((s) => s && !s.toLowerCase().startsWith(`${d} =`) && !s.toLowerCase().startsWith(`${d}=`));
+  lines.push(`${d} = ${em}`);
+  siteRulesTextarea.value = lines.join("\n");
+  ruleDomainInput.value = "";
+  ruleEmailInput.value = "";
+  dirtySettings = true;
+});
+
+addExcludeBtn.addEventListener("click", () => {
+  const d = normalizeDomain(excludeInput.value);
+  if (!d) return;
+  const list = parseExcluded(excludedTextarea.value);
+  if (!list.includes(d)) list.push(d);
+  excludedTextarea.value = list.join("\n");
+  excludedDomains = list;
+  excludeInput.value = "";
+  dirtySettings = true;
+  refreshSiteExcludeBar();
+});
+
+toggleExcludeSiteBtn.addEventListener("click", () => {
+  if (!activeHost) return;
+  let list = parseExcluded(excludedTextarea.value);
+  const exists = list.some((d) => matchesDomain(activeHost, d));
+  list = exists ? list.filter((d) => !matchesDomain(activeHost, d)) : [...list, activeHost];
+  excludedTextarea.value = list.join("\n");
+  excludedDomains = list;
+  chrome.storage.local.set({ excludedLoginSites: list }, () => {
+    refreshSiteExcludeBar();
+    load();
+  });
+});
+
+checkUpdateBtn.addEventListener("click", () => {
+  checkUpdateBtn.textContent = "Checking...";
+  chrome.runtime.sendMessage({ type: "CHECK_GITHUB_UPDATE" }, () => {
+    checkUpdateBtn.textContent = "Check GitHub update";
+    load();
+  });
+});
+
+saveSettingsBtn.addEventListener("click", () => {
+  const nextMode = modeSelect.value;
+  const exList = parseExcluded(excludedTextarea.value);
+  dirtySettings = false;
+  chrome.storage.local.set(
+    {
+      mode: nextMode,
+      enabled: nextMode !== "paused",
+      delayMs: Number(delaySelect.value) || 1500,
+      maxTabsGuard: Number(maxTabsSelect.value) || 15,
+      autoContinueIdleSec: Number(loopIdleSelect.value) || 25,
+      autoContinueMaxTurns: Number(loopMaxSelect.value) || 5,
+      loginEmail: loginEmailInput.value.trim(),
+      siteEmailRules: siteRulesTextarea.value.trim(),
+      excludedLoginSites: exList,
+      autoContinuePrompt: loopPromptTextarea.value.trim() || DEFAULT_AUTO_CONTINUE_PROMPT
+    },
+    load
+  );
+});
+
+chrome.runtime.sendMessage({ type: "GET_ACTIVE_TAB_HOST" }, (res) => {
+  if (res && res.ok && res.host) {
+    activeHost = res.host;
+    refreshSiteExcludeBar();
+  }
+});
+
+chrome.storage.onChanged.addListener(load);
+load();

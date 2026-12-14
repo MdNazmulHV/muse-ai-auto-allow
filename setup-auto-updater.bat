@@ -4,12 +4,6 @@ cd /d "%~dp0"
 set "EXT_DIR=%~dp0"
 if "%EXT_DIR:~-1%"=="\" set "EXT_DIR=%EXT_DIR:~0,-1%"
 
-echo ========================================================
-echo  Muse AI Auto Allow - 1-Click Self-Updater Setup (Windows)
-echo ========================================================
-echo Extension Folder: %EXT_DIR%
-echo.
-
 set "EXT_ID="
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command ^
   "$target = (Resolve-Path '%EXT_DIR%').Path.ToLower();" ^
@@ -37,15 +31,11 @@ for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command ^
   "}"`) do set "EXT_ID=%%I"
 
 if "%EXT_ID%"=="" (
-  echo Could not auto-detect Extension ID.
-  echo Open the extension popup in Brave and click "Copy Extension ID", then paste below:
   set /p "EXT_ID=Paste Extension ID: "
-) else (
-  echo [OK] Auto-detected Extension ID: %EXT_ID%
 )
 
 if "%EXT_ID%"=="" (
-  echo [ERROR] Extension ID is required. Exiting.
+  echo Extension ID required.
   pause
   exit /b 1
 )
@@ -93,7 +83,7 @@ try {
     exit 0
   }
 
-  $tmpDir = Join-Path $env:TEMP ('muse_auto_allow_' + [Guid]::NewGuid().ToString('N'))
+  $tmpDir = Join-Path $env:TEMP ('muse_pilot_' + [Guid]::NewGuid().ToString('N'))
   Expand-Archive -Path $msg.zipPath -DestinationPath $tmpDir -Force
 
   $inner = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
@@ -127,7 +117,7 @@ try {
 powershell -NoProfile -Command ^
   "$manifest = @{" ^
   "  name = 'com.xirus.muse_auto_allow_updater';" ^
-  "  description = 'Muse AI Auto Allow Self-Updater';" ^
+  "  description = 'Muse Pilot Self-Updater';" ^
   "  path = '%UPDATER_DIR%\native-updater.cmd';" ^
   "  type = 'stdio';" ^
   "  allowed_origins = @('chrome-extension://%EXT_ID%/')" ^
@@ -137,6 +127,5 @@ powershell -NoProfile -Command ^
 reg add "HKCU\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\com.xirus.muse_auto_allow_updater" /ve /t REG_SZ /d "%UPDATER_DIR%\com.xirus.muse_auto_allow_updater.json" /f >nul
 reg add "HKCU\Software\Google\Chrome\NativeMessagingHosts\com.xirus.muse_auto_allow_updater" /ve /t REG_SZ /d "%UPDATER_DIR%\com.xirus.muse_auto_allow_updater.json" /f >nul
 
-echo.
-echo [SUCCESS] 1-Click Self-Updater is now connected!
+echo [OK] Muse Pilot Self-Updater connected.
 pause

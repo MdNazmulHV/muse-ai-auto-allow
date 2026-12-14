@@ -2,392 +2,473 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     :root {
       --bg: #ffffff;
-      --surface: #f8fafc;
+      --surface: #f7f9fc;
+      --surface-hover: #eef2f7;
       --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
-      --green: #10b981;
-      --green-bg: #ecfdf5;
-      --green-text: #047857;
-      --blue: #2563eb;
-      --blue-bg: #eff6ff;
-      --blue-text: #1d4ed8;
-      --red: #ef4444;
-      --red-bg: #fef2f2;
-      --red-text: #b91c1c;
-      --amber-bg: #fffbeb;
-      --amber-border: #fde68a;
-      --amber-text: #92400e;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
     }
     * { box-sizing: border-box; }
     body {
-      width: 340px;
+      width: 356px;
+      min-width: 300px;
       margin: 0;
-      padding: 14px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       -webkit-font-smoothing: antialiased;
     }
+
+    /* Header */
     .header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
     }
-    h1 {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
       margin: 0;
       font-size: 14px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
     }
-    .badge {
+    .brand-sub {
       font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--green-bg);
-      color: var(--green-text);
-    }
-    .badge.observe {
-      background: var(--blue-bg);
-      color: var(--blue-text);
-    }
-    .badge.paused {
-      background: var(--red-bg);
-      color: var(--red-text);
-    }
-
-    .mode-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 3px;
-      margin-bottom: 10px;
-    }
-    .mode-btn {
-      border: 0;
-      background: transparent;
       color: var(--muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 4px;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      line-height: 1.2;
+      margin-top: 2px;
     }
-    .mode-btn.active[data-mode="auto"] {
-      background: var(--green);
-      color: #ffffff;
-    }
-    .mode-btn.active[data-mode="observe"] {
-      background: var(--blue);
-      color: #ffffff;
-    }
-    .mode-btn.active[data-mode="paused"] {
-      background: var(--red);
-      color: #ffffff;
-    }
-
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 10px;
-      gap: 4px;
-    }
-    .tab-btn {
-      flex: 1;
-      background: none;
-      border: 0;
-      border-bottom: 2px solid transparent;
-      padding: 6px 4px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      color: var(--text);
-      border-bottom-color: var(--text);
-    }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .banner {
-      display: none;
-      margin-bottom: 10px;
-      padding: 9px 10px;
-      border-radius: 9px;
-      font-size: 11.5px;
-    }
-    .banner.show { display: block; }
-    .banner.warn {
-      background: var(--red-bg);
-      border: 1px solid #fecaca;
-      color: var(--red-text);
-    }
-    .banner.update {
-      background: var(--amber-bg);
-      border: 1px solid var(--amber-border);
-      color: var(--amber-text);
-    }
-    .banner-row {
-      display: flex;
+    .status-pill {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .btn-xs {
-      padding: 5px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
+      gap: 5px;
       font-size: 11px;
       font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
       white-space: nowrap;
     }
-    .btn-xs:hover { background: #f1f5f9; }
-    .btn-xs.dark {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
+    .status-pill.paused {
+      background: var(--red-soft);
+      color: var(--red);
     }
-    .btn-xs.dark:hover { background: #1e293b; }
+    .status-pill.observe {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
 
-    .card {
-      padding: 10px 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+    /* Alert */
+    .alert-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      margin-bottom: 14px;
       border-radius: 10px;
+      background: var(--red-soft);
+      border: 1px solid #fecaca;
+      color: var(--red);
+      font-size: 11.5px;
+    }
+    .alert-bar.show { display: flex; }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Compact Icon Grid with Generous Spacing */
+    .icon-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .tile {
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
       gap: 8px;
+      padding: 14px 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      user-select: none;
+      position: relative;
     }
-    .row {
+    .tile:hover {
+      background: var(--surface-hover);
+      transform: translateY(-1px);
+    }
+    .tile.active {
+      background: var(--accent-soft);
+      border-color: #93c5fd;
+    }
+    .tile-badge {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--muted);
+    }
+    .tile.active .tile-badge {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .tile-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+    }
+    .tile.active .tile-icon-box {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .tile-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Distinguish Allow vs Send inside Auto-Allow */
+    .sub-pill-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .sub-pill {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .sub-pill.selected {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+
+    /* Compact Metric Strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .metric {
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .metric-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* Bottom Icon Navigation + Update & Reload next to GitHub */
+    .bottom-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .nav-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.14s ease;
+    }
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+    .icon-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+    .icon-btn.update-ready {
+      display: none;
+      width: auto;
+      padding: 0 9px;
+      gap: 5px;
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .icon-btn.update-ready.show {
+      display: inline-flex;
+    }
+    .icon-btn.update-ready:hover {
+      background: #1d4ed8;
+    }
+
+    .pause-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid #fecaca;
+      background: var(--red-soft);
+      color: var(--red);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pause-btn.resume {
+      border-color: #bbf7d0;
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .update-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--text);
+    }
+    .update-panel.show { display: block; }
+
+    /* Sub-pages (Logs, Safety, Settings) */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .btn-sm {
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--surface); }
+    .btn-sm.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-sm.danger {
+      background: var(--red-soft);
+      border-color: #fecaca;
+      color: var(--red);
+    }
+
+    .section-card {
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       font-size: 12px;
     }
-    .row label { color: var(--muted); }
-    select {
-      font-size: 12px;
-      font-weight: 500;
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
       color: var(--text);
-      background: #ffffff;
+      margin-bottom: 4px;
+      display: block;
+    }
+    select, input[type="text"], input[type="email"], textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 6px;
-      cursor: pointer;
+      background: #ffffff;
+      color: var(--text);
+      font-size: 11.5px;
+      font-family: inherit;
+    }
+    select { width: auto; }
+    textarea {
+      resize: vertical;
+      min-height: 58px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
     }
     input[type="checkbox"] {
       width: 15px;
       height: 15px;
-      accent-color: var(--green);
+      accent-color: var(--accent);
       cursor: pointer;
     }
-    .stats-grid {
+    .inline-2 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr 1fr auto;
       gap: 6px;
-      margin-bottom: 10px;
     }
-    .stat-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 6px;
-      text-align: center;
+    .inline-1 {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
     }
-    .stat-num {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .stat-lbl {
-      font-size: 10.5px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .github-box {
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .gh-top {
-      display: flex;
+    .site-bar {
+      display: none;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-    }
-    .gh-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-    .gh-repo {
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 600;
-      text-decoration: none;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .gh-repo:hover { text-decoration: underline; }
-    .gh-status { color: var(--muted); font-size: 10.5px; }
-    .gh-btns {
-      display: flex;
-      gap: 5px;
-    }
-    .update-note {
-      display: none;
-      font-size: 10.5px;
-      line-height: 1.4;
-      padding: 7px 8px;
-      border-radius: 7px;
-      background: var(--surface);
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #ffffff;
       border: 1px solid var(--border);
-      color: var(--text);
+      font-size: 11px;
+      margin-bottom: 8px;
     }
-    .update-note.show { display: block; }
-    .update-note-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-    }
+    .site-bar.show { display: flex; }
 
     .log-list {
-      max-height: 225px;
+      max-height: 215px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
+      margin-bottom: 10px;
     }
-    .log-item {
+    .log-card {
       padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      border-radius: 9px;
       background: var(--surface);
+      border: 1px solid var(--border);
       font-size: 11px;
     }
     .log-top {
       display: flex;
-      align-items: center;
       justify-content: space-between;
       margin-bottom: 3px;
-    }
-    .pill {
+      color: var(--muted);
       font-size: 10px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 5px;
-      text-transform: uppercase;
     }
-    .pill.approved { background: var(--green-bg); color: var(--green-text); }
-    .pill.blocked { background: var(--red-bg); color: var(--red-text); }
-    .pill.observed { background: var(--blue-bg); color: var(--blue-text); }
-    .log-time { color: var(--muted); font-size: 10px; }
-    .log-summary {
+    .log-main {
+      font-weight: 600;
       color: var(--text);
-      font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .log-meta {
-      color: var(--muted);
-      font-size: 10.5px;
-      margin-top: 2px;
-    }
-    .empty-state {
+    .empty {
       text-align: center;
-      padding: 24px 12px;
+      padding: 24px 10px;
+      color: var(--muted);
       font-size: 11.5px;
-      color: var(--muted);
     }
-
-    .helper {
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.4;
-      margin: 0 0 8px;
-    }
-    textarea {
-      width: 100%;
-      height: 92px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--text);
-      resize: vertical;
-    }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin: 8px 0;
-    }
-    .preset-btn {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 3px 7px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-    }
-    .preset-btn:hover { background: #e2e8f0; }
-    .save-row {
+    .footer-actions {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 6px;
-    }
-    .btn-primary {
-      padding: 6px 12px;
-      border: 0;
-      border-radius: 7px;
-      background: var(--text);
-      color: #ffffff;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .footer {
-      margin-top: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       font-size: 11px;
       color: var(--muted);
     }
     .link-btn {
       background: none;
-      border: none;
+      border: 0;
       padding: 0;
-      font-size: 11px;
       color: var(--muted);
+      font-size: 11px;
       text-decoration: underline;
       cursor: pointer;
     }
@@ -396,130 +477,277 @@
 </head>
 <body>
   <div class="header">
-    <h1>Muse AI Auto Allow</h1>
-    <span id="badge" class="badge">Auto Approve</span>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 14 12 8 18 14"></polyline>
+          <polyline points="6 20 12 14 18 20"></polyline>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Muse Pilot</h1>
+        <div id="subStatus" class="brand-sub">v2.5.0 · Ready</div>
+      </div>
+    </div>
+    <span id="statusPill" class="status-pill"><span class="dot"></span><span id="statusText">Active</span></span>
   </div>
 
-  <div class="mode-group">
-    <button class="mode-btn active" data-mode="auto" type="button">Auto Approve</button>
-    <button class="mode-btn" data-mode="observe" type="button">Observe Only</button>
-    <button class="mode-btn" data-mode="paused" type="button">Paused</button>
+  <div id="alertBar" class="alert-bar">
+    <span id="alertMsg">Paused by safety guard.</span>
+    <button id="dismissAlertBtn" class="btn-sm" type="button">OK</button>
   </div>
 
-  <div id="alertBanner" class="banner warn">
-    <div class="banner-row">
-      <span id="alertText">Safety Guard blocked a risky action.</span>
-      <button id="dismissAlert" class="btn-xs" type="button">Dismiss</button>
+  <!-- MAIN ICON VIEW -->
+  <div id="view-main" class="view active">
+    <div class="icon-grid">
+      <!-- 1. Auto-Allow (with distinct Allow Only vs + Send buttons) -->
+      <div id="tileAutoAllow" class="tile active" role="button" tabindex="0" aria-pressed="true">
+        <span id="badgeAutoAllow" class="tile-badge">ON</span>
+        <div class="tile-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+          </svg>
+        </div>
+        <span class="tile-label">Auto-Allow</span>
+        <div class="sub-pill-row">
+          <button id="pillAllowOnly" class="sub-pill" type="button" title="Click Allow / Always allow cards only">Allow</button>
+          <button id="pillIncludeSend" class="sub-pill selected" type="button" title="Also click Send / blue approval actions">+ Send</button>
+        </div>
+      </div>
+
+      <!-- 2. Auto-Loop -->
+      <div id="tileAutoLoop" class="tile" role="button" tabindex="0" aria-pressed="false">
+        <span id="badgeAutoLoop" class="tile-badge">OFF</span>
+        <div class="tile-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+        </div>
+        <span class="tile-label">Auto-Loop</span>
+      </div>
+
+      <!-- 3. Tab Guard (closes finished/done tabs + caps at 15 tabs) -->
+      <div id="tileTabGuard" class="tile active" role="button" tabindex="0" aria-pressed="true">
+        <span id="badgeTabGuard" class="tile-badge">MAX 15</span>
+        <div class="tile-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="14" rx="2"></rect>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+          </svg>
+        </div>
+        <span class="tile-label">Tab Guard</span>
+      </div>
+
+      <!-- 4. Auto-Login -->
+      <div id="tileAutoLogin" class="tile active" role="button" tabindex="0" aria-pressed="true">
+        <span id="badgeAutoLogin" class="tile-badge">ON</span>
+        <div class="tile-icon-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+        </div>
+        <span class="tile-label">Auto-Login</span>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div id="statApproved" class="metric-val">0</div>
+        <div class="metric-lbl">Approved</div>
+      </div>
+      <div class="metric">
+        <div id="statClosedTabs" class="metric-val">0</div>
+        <div class="metric-lbl">Tabs Closed</div>
+      </div>
+      <div class="metric">
+        <div id="statBlocked" class="metric-val">0</div>
+        <div class="metric-lbl">Blocked</div>
+      </div>
     </div>
   </div>
 
-  <div id="updateBanner" class="banner update">
-    <div class="banner-row">
-      <span id="updateTitle">New version on GitHub!</span>
-      <button id="bannerSelfUpdateBtn" class="btn-xs dark" type="button">Update &amp; Reload</button>
+  <!-- LOGS VIEW -->
+  <div id="view-logs" class="view">
+    <div class="sub-header">
+      <h2 class="sub-title">Activity Log</h2>
+      <button id="backFromLogsBtn" class="btn-sm" type="button">Back</button>
+    </div>
+    <div id="logList" class="log-list">
+      <div class="empty">No events yet.</div>
+    </div>
+    <div class="footer-actions">
+      <button id="clearLogBtn" class="link-btn" type="button">Clear log</button>
+      <button id="resetStatsBtn" class="link-btn" type="button">Reset counters</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="controls" type="button">Controls</button>
-    <button class="tab-btn" data-tab="activity" type="button">Activity Log</button>
-    <button class="tab-btn" data-tab="safety" type="button">Safety Guard</button>
+  <!-- SAFETY RULES VIEW -->
+  <div id="view-rules" class="view">
+    <div class="sub-header">
+      <h2 class="sub-title">Safety Rules</h2>
+      <button id="backFromRulesBtn" class="btn-sm" type="button">Back</button>
+    </div>
+    <label class="field-label" for="denyTextarea">Never auto-click cards matching (one per line)</label>
+    <textarea id="denyTextarea" style="height: 120px;" spellcheck="false"></textarea>
+    <div class="footer-actions" style="margin-top: 10px;">
+      <button id="resetDenyBtn" class="link-btn" type="button">Restore defaults</button>
+      <button id="saveDenyBtn" class="btn-sm primary" type="button">Save Rules</button>
+    </div>
   </div>
 
-  <!-- TAB 1: CONTROLS -->
-  <div id="tab-controls" class="tab-panel active">
-    <div class="stats-grid">
-      <div class="stat-box">
-        <div id="clicks" class="stat-num">0</div>
-        <div class="stat-lbl">Approved</div>
-      </div>
-      <div class="stat-box">
-        <div id="blockedCount" class="stat-num">0</div>
-        <div class="stat-lbl">Blocked</div>
-      </div>
-      <div class="stat-box">
-        <div id="observedCount" class="stat-num">0</div>
-        <div class="stat-lbl">Observed</div>
-      </div>
+  <!-- SETTINGS VIEW -->
+  <div id="view-settings" class="view">
+    <div class="sub-header">
+      <h2 class="sub-title">Settings</h2>
+      <button id="backFromSettingsBtn" class="btn-sm" type="button">Back</button>
     </div>
 
-    <div class="card">
-      <div class="row">
-        <label for="delay">Foreground delay</label>
-        <select id="delay">
-          <option value="250">Instant (0.25s)</option>
-          <option value="1500" selected>Balanced (1.5s)</option>
-          <option value="3000">Safe (3.0s)</option>
+    <div id="activeSiteBar" class="site-bar">
+      <span id="activeSiteLabel" style="font-weight: 600;">site.com</span>
+      <button id="toggleExcludeSiteBtn" class="btn-sm danger" type="button">Exclude</button>
+    </div>
+
+    <div class="section-card">
+      <div class="field-row">
+        <span>Run mode</span>
+        <select id="modeSelect">
+          <option value="auto">Auto Approve</option>
+          <option value="observe">Observe Only</option>
+          <option value="paused">Paused</option>
         </select>
       </div>
-      <div class="row">
-        <label for="blueButtonsToggle">Blue primary buttons (Send / Allow)</label>
-        <input id="blueButtonsToggle" type="checkbox" checked>
+      <div class="field-row">
+        <span>Foreground delay</span>
+        <select id="delaySelect">
+          <option value="250">0.25s</option>
+          <option value="1500">1.5s</option>
+          <option value="3000">3.0s</option>
+        </select>
       </div>
-      <div class="row">
-        <label for="safetyToggle">Safety Guard deny-list</label>
-        <input id="safetyToggle" type="checkbox" checked>
+      <div class="field-row">
+        <span>Tab Guard limit</span>
+        <select id="maxTabsSelect">
+          <option value="10">10 tabs</option>
+          <option value="15">15 tabs</option>
+          <option value="20">20 tabs</option>
+        </select>
       </div>
-      <div class="row">
-        <label for="reviewToggle">Auto-open "Review" banners</label>
-        <input id="reviewToggle" type="checkbox" checked>
+      <div class="field-row">
+        <span>Auto-Loop idle wait</span>
+        <select id="loopIdleSelect">
+          <option value="25">25s</option>
+          <option value="60">60s</option>
+          <option value="180">3m</option>
+        </select>
       </div>
-      <div class="row">
-        <label for="allSites">Muse from Meta overlays</label>
-        <input id="allSites" type="checkbox" checked>
-      </div>
-    </div>
-
-    <div class="github-box">
-      <div class="gh-top">
-        <div class="gh-info">
-          <a class="gh-repo" href="https://github.com/MdNazmulHV/muse-ai-auto-allow" target="_blank" rel="noreferrer">MdNazmulHV/muse-ai-auto-allow</a>
-          <span id="ghStatus" class="gh-status">v2.2.0 · Checking GitHub...</span>
-        </div>
-        <div class="gh-btns">
-          <button id="checkUpdate" class="btn-xs" type="button" title="Check GitHub version">Check</button>
-          <button id="selfUpdateBtn" class="btn-xs dark" type="button" title="Download latest ZIP from GitHub, update files & reload">Update &amp; Reload</button>
-        </div>
-      </div>
-
-      <div id="updateNote" class="update-note">
-        <div id="updateNoteText">ZIP downloaded! Run <code>setup-auto-updater.bat</code> (Windows) or <code>./setup-auto-updater.sh</code> (Linux) once for full hands-free self-update, or extract &amp; click Reload below:</div>
-        <div class="update-note-actions">
-          <button id="reloadNowBtn" class="btn-xs dark" type="button">Reload Extension Now</button>
-          <button id="copyExtIdBtn" class="btn-xs" type="button">Copy Extension ID</button>
-        </div>
+      <div class="field-row">
+        <span>Auto-Loop max prompts</span>
+        <select id="loopMaxSelect">
+          <option value="5">5 prompts</option>
+          <option value="10">10 prompts</option>
+          <option value="20">20 prompts</option>
+        </select>
       </div>
     </div>
 
-    <div class="footer">
-      <span>Background tabs: Instant</span>
-      <button id="resetStats" class="link-btn" type="button">Reset counters</button>
+    <div class="section-card">
+      <div>
+        <label class="field-label" for="loginEmailInput">Default Google account</label>
+        <input id="loginEmailInput" type="email" placeholder="name@gmail.com" spellcheck="false">
+      </div>
+      <div>
+        <label class="field-label" for="ruleDomainInput">Site email rule</label>
+        <div class="inline-2">
+          <input id="ruleDomainInput" type="text" placeholder="domain.com" spellcheck="false">
+          <input id="ruleEmailInput" type="email" placeholder="user@gmail.com" spellcheck="false">
+          <button id="addRuleBtn" class="btn-sm" type="button">Add</button>
+        </div>
+        <textarea id="siteRulesTextarea" style="height: 44px; margin-top: 6px;" placeholder="example.com = user@gmail.com" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <label class="field-label" for="excludeInput">Excluded login domains</label>
+        <div class="inline-1">
+          <input id="excludeInput" type="text" placeholder="domain.com" spellcheck="false">
+          <button id="addExcludeBtn" class="btn-sm danger" type="button">Exclude</button>
+        </div>
+        <textarea id="excludedTextarea" style="height: 44px; margin-top: 6px;" spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div>
+        <label class="field-label" for="loopPromptTextarea">Auto-Loop prompt</label>
+        <textarea id="loopPromptTextarea" style="height: 54px;" spellcheck="false"></textarea>
+      </div>
+      <div class="footer-actions">
+        <button id="checkUpdateBtn" class="link-btn" type="button">Check GitHub update</button>
+        <button id="saveSettingsBtn" class="btn-sm primary" type="button">Save Settings</button>
+      </div>
     </div>
   </div>
 
-  <!-- TAB 2: ACTIVITY LOG -->
-  <div id="tab-activity" class="tab-panel">
-    <div id="logList" class="log-list">
-      <div class="empty-state">No approval events recorded yet.</div>
+  <!-- BOTTOM BAR: Home, Logs, Rules, Settings, GitHub, Update & Reload (when ready), Pause -->
+  <div class="bottom-bar">
+    <div class="nav-icons">
+      <button id="navMainBtn" class="icon-btn active" type="button" title="Main controls">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        </svg>
+      </button>
+      <button id="navLogsBtn" class="icon-btn" type="button" title="Activity log">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1"></circle>
+          <circle cx="4" cy="12" r="1"></circle>
+          <circle cx="4" cy="18" r="1"></circle>
+        </svg>
+      </button>
+      <button id="navRulesBtn" class="icon-btn" type="button" title="Safety rules">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+        </svg>
+      </button>
+      <button id="navSettingsBtn" class="icon-btn" type="button" title="Settings">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/MdNazmulHV/muse-ai-auto-allow" target="_blank" rel="noreferrer" title="GitHub repository">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
+        </svg>
+      </a>
+
+      <!-- Appears next to GitHub when an update is available -->
+      <button id="updateReloadBtn" class="icon-btn update-ready" type="button" title="Update & Reload">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span id="updateReloadLabel">Update &amp; Reload</span>
+      </button>
     </div>
-    <div class="footer">
-      <span>Stores last 30 actions locally</span>
-      <button id="clearLog" class="link-btn" type="button">Clear log</button>
-    </div>
+
+    <button id="pauseBtn" class="pause-btn" type="button">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16"></rect>
+        <rect x="14" y="4" width="4" height="16"></rect>
+      </svg>
+      <span id="pauseBtnText">Pause</span>
+    </button>
   </div>
 
-  <!-- TAB 3: SAFETY GUARD -->
-  <div id="tab-safety" class="tab-panel">
-    <p class="helper">Cards containing any keyword below are <strong>never auto-clicked</strong> and require manual approval (one per line):</p>
-    <textarea id="denyInput" spellcheck="false"></textarea>
-    <div class="presets">
-      <button class="preset-btn" data-kw="delete" type="button">+ Any "delete"</button>
-      <button class="preset-btn" data-kw="publish a new facebook" type="button">+ Social post</button>
-      <button class="preset-btn" data-kw="send email" type="button">+ Send email</button>
-    </div>
-    <div class="save-row">
-      <button id="resetDeny" class="link-btn" type="button">Restore defaults</button>
-      <button id="saveDeny" class="btn-primary" type="button">Save Rules</button>
+  <div id="updatePanel" class="update-panel">
+    <div id="updatePanelText">ZIP downloaded. Extract to extension folder or run setup script, then click Reload:</div>
+    <div style="display: flex; gap: 6px; margin-top: 6px;">
+      <button id="reloadExtBtn" class="btn-sm primary" type="button">Reload</button>
+      <button id="copyIdBtn" class="btn-sm" type="button">Copy ID</button>
     </div>
   </div>
 

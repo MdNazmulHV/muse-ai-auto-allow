@@ -5,11 +5,6 @@ EXT_DIR="$(cd "$(dirname "$0")" && pwd)"
 UPDATER_DIR="$EXT_DIR/.updater"
 mkdir -p "$UPDATER_DIR"
 
-echo "========================================================"
-echo " Muse AI Auto Allow - 1-Click Self-Updater Setup (Linux/macOS)"
-echo "========================================================"
-echo "Extension Folder: $EXT_DIR"
-
 EXT_ID="$(python3 - <<PY
 import json, os
 
@@ -45,27 +40,12 @@ PY
 )"
 
 if [ -z "$EXT_ID" ]; then
-  echo "Could not auto-detect Extension ID."
-  echo "Open the extension popup in Brave and click 'Copy Extension ID', then paste below:"
   read -r -p "Paste Extension ID: " EXT_ID
-else
-  echo "[OK] Auto-detected Extension ID: $EXT_ID"
-fi
-
-if [ -z "$EXT_ID" ]; then
-  echo "[ERROR] Extension ID is required."
-  exit 1
 fi
 
 cat > "$UPDATER_DIR/native-updater.py" <<'PY'
 #!/usr/bin/env python3
-import json
-import os
-import shutil
-import struct
-import sys
-import tempfile
-import zipfile
+import json, os, shutil, struct, sys, tempfile, zipfile
 
 EXT_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 
@@ -90,7 +70,7 @@ try:
         send_msg({"ok": False, "error": "Downloaded ZIP file not found"})
         sys.exit(0)
 
-    tmp_dir = tempfile.mkdtemp(prefix="muse_auto_allow_")
+    tmp_dir = tempfile.mkdtemp(prefix="muse_pilot_")
     try:
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(tmp_dir)
@@ -127,7 +107,7 @@ chmod +x "$UPDATER_DIR/native-updater.py"
 HOST_JSON=$(cat <<EOF
 {
   "name": "com.xirus.muse_auto_allow_updater",
-  "description": "Muse AI Auto Allow Self-Updater",
+  "description": "Muse Pilot Self-Updater",
   "path": "$UPDATER_DIR/native-updater.py",
   "type": "stdio",
   "allowed_origins": [
@@ -150,9 +130,5 @@ for dir in "${TARGETS[@]}"; do
   if [ -d "$parent" ]; then
     mkdir -p "$dir"
     printf "%s\n" "$HOST_JSON" > "$dir/com.xirus.muse_auto_allow_updater.json"
-    echo "[OK] Registered in $dir"
   fi
 done
-
-echo ""
-echo "[SUCCESS] 1-Click Self-Updater is now connected!"
