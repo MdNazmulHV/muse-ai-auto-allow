@@ -70,6 +70,7 @@ const resetStatsBtn = document.getElementById("resetStatsBtn");
 const backFromLogsBtn = document.getElementById("backFromLogsBtn");
 
 const denyTextarea = document.getElementById("denyTextarea");
+const allowWordsInput = document.getElementById("allowWordsInput");
 const resetDenyBtn = document.getElementById("resetDenyBtn");
 const saveDenyBtn = document.getElementById("saveDenyBtn");
 const backFromRulesBtn = document.getElementById("backFromRulesBtn");
@@ -291,6 +292,7 @@ function render(state) {
   if (!dirtyRules) {
     const list = Array.isArray(state.denyKeywords) ? state.denyKeywords : DEFAULT_DENY_KEYWORDS;
     denyTextarea.value = list.join("\n");
+    if (allowWordsInput) allowWordsInput.value = (Array.isArray(state.allowWords) ? state.allowWords : []).join("\n");
   }
 
   renderLogs(state.activityLog);
@@ -319,6 +321,7 @@ function load() {
       siteEmailRules: "",
       excludedLoginSites: [],
       denyKeywords: DEFAULT_DENY_KEYWORDS,
+      allowWords: [],
       activityLog: [],
       blockedAlert: false,
       rateLimitPaused: false,
@@ -438,19 +441,21 @@ resetStatsBtn.addEventListener("click", () => {
 denyTextarea.addEventListener("input", () => {
   dirtyRules = true;
 });
+if (allowWordsInput) allowWordsInput.addEventListener("input", () => { dirtyRules = true; });
 
 saveDenyBtn.addEventListener("click", () => {
   const list = denyTextarea.value
     .split(/\r?\n/)
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
+  const allowWords = [...new Set((allowWordsInput ? allowWordsInput.value : "").split(/[\r\n,]+/).map((w) => w.trim().toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ")).filter(Boolean))];
   dirtyRules = false;
-  chrome.storage.local.set({ denyKeywords: list }, load);
+  chrome.storage.local.set({ denyKeywords: list, allowWords }, load);
 });
 
 resetDenyBtn.addEventListener("click", () => {
   dirtyRules = false;
-  chrome.storage.local.set({ denyKeywords: DEFAULT_DENY_KEYWORDS }, load);
+  chrome.storage.local.set({ denyKeywords: DEFAULT_DENY_KEYWORDS, allowWords: [] }, load);
 });
 
 [loginEmailInput, siteRulesTextarea, excludedTextarea, loopPromptTextarea].forEach((el) => {

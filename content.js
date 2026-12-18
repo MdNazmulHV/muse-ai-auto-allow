@@ -41,8 +41,14 @@
     "cancel",
     "reject",
     "skip",
-    "not now"
+    "not now",
+    "don't edit",
+    "dont edit",
+    "do not edit"
   ];
+
+  const NEGATIVE_PREFIX_RE = /^(don'?t|do not|never|not|cancel|deny|decline|reject|dismiss|stop|block|skip|no)\b/;
+  const NEVER_CLICK_LABEL_RE = /\b(mic|microphone|voice|record|recording|dictate|dictation|listen)\b/;
 
   const EXCLUDED_BLUE_LABELS = [
     "log in",
@@ -91,6 +97,7 @@
   let autoReviewBanners = true;
   let safetyGuardEnabled = true;
   let denyKeywords = [...DEFAULT_DENY_KEYWORDS];
+  let customAllowWords = [];
 
   let autoGoogleLogin = true;
   let autoOpenLoginTab = true;
@@ -253,6 +260,9 @@
     if (Array.isArray(r.denyKeywords)) {
       denyKeywords = r.denyKeywords.map((k) => norm(k)).filter(Boolean);
     }
+    if (Array.isArray(r.allowWords)) {
+      customAllowWords = r.allowWords.map((k) => norm(String(k).replace(/[\u2018\u2019]/g, "'"))).filter(Boolean);
+    }
   }
 
   const STORAGE_DEFAULTS = {
@@ -278,7 +288,8 @@
     autoContinuePrompt: DEFAULT_AUTO_CONTINUE_PROMPT,
     autoContinueGoalAnchor: "",
     maxTabsGuard: 15,
-    denyKeywords: DEFAULT_DENY_KEYWORDS
+    denyKeywords: DEFAULT_DENY_KEYWORDS,
+    allowWords: []
   };
 
   safeStorageGet(STORAGE_DEFAULTS, (r) => {
@@ -308,7 +319,7 @@
   }
 
   function norm(text) {
-    return (text || "").trim().toLowerCase().replace(/\s+/g, " ");
+    return (text || "").trim().toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
   }
 
   function cleanDisplay(text, maxLen = 72) {
@@ -1420,6 +1431,9 @@
         cardTxt.includes("recipient:"));
 
     if (IS_MUSE_DOMAIN) {
+      if (priority === 3) {
+        return hasNegSibling || hasMuseCardPhrases || isInRightSidebar(el);
+      }
       if (isSendLike || isBlue) {
         return hasNegSibling || hasMuseCardPhrases || isInRightSidebar(el);
       }
@@ -1477,7 +1491,11 @@
     if (!t || t.length > 80 || t.endsWith("?") || t.endsWith(".")) {
       return { priority: 0, isBlue: false };
     }
-    if (NEGATIVE_SIBLING_LABELS.includes(t) || EXCLUDED_BLUE_LABELS.includes(t)) {
+    if (NEGATIVE_SIBLING_LABELS.includes(t) || NEGATIVE_PREFIX_RE.test(t) || NEVER_CLICK_LABEL_RE.test(t)) {
+      return { priority: 0, isBlue: false };
+    }
+    const isCustomAllow = customAllowWords.includes(t);
+    if (!isCustomAllow && EXCLUDED_BLUE_LABELS.includes(t)) {
       return { priority: 0, isBlue: false };
     }
 
@@ -1501,6 +1519,8 @@
       /^(allow|allow\s+once|allow\s+this\s+time|allow\s+for\s+(this\s+)?session|allow\s+access|send|send\s+message|send\s+now|approve|confirm|yes,\s*allow|yes,\s*send)$/.test(t)
     ) {
       priority = 2;
+    } else if (isCustomAllow && t.length <= 28) {
+      priority = 3;
     } else if (blueButtonsMode && isBlue && t.length <= 28) {
       if (hasNegativeSiblingInCard(el, card)) {
         priority = 2;
